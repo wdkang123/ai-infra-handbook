@@ -9,6 +9,8 @@ Language: zh-CN with short English repository summary.
 ## Core Entry Points
 
 - Home: https://wdkang123.github.io/ai-infra-handbook/
+- Latest Release: https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
+- Good First Issues: https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
 - 15-minute Quickstart: https://wdkang123.github.io/ai-infra-handbook/quickstart/15-minute-demo
 - One Request Journey: https://wdkang123.github.io/ai-infra-handbook/00-overview/16-one-request-journey
 - Learning Route: https://wdkang123.github.io/ai-infra-handbook/00-overview/02-learning-route
@@ -42,6 +44,8 @@ Language: zh-CN with short English repository summary.
 
 - Community Path: https://wdkang123.github.io/ai-infra-handbook/community/00-overview
 - First PR Playbook: https://wdkang123.github.io/ai-infra-handbook/community/01-first-pr-playbook
+- GitHub Release: https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
+- GitHub Good First Issues: https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
 - Safe Data and Evidence: https://wdkang123.github.io/ai-infra-handbook/community/02-safe-data-and-evidence
 - Maintainer Triage Rhythm: https://wdkang123.github.io/ai-infra-handbook/community/03-triage-and-maintainer-rhythm
 - Starter Issues: https://wdkang123.github.io/ai-infra-handbook/08-publication/15-starter-issues

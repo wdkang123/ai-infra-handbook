@@ -3,6 +3,8 @@
 这页把项目首发后可以创建的第一批 GitHub issues 直接整理成可复制草稿。
 它的目标是让公开仓库一打开就能看到清楚、可验证、适合不同贡献者参与的小任务。
 
+当前仓库已经从 launch pack 创建了首批 #9 到 #16 good first issues。下面内容继续作为人工精修模板保留：后续新增 issue、重开一批共学任务，或者迁移到别的仓库时，都可以直接复用。
+
 如果你想先从当前 release brief 和 roadmap pack 自动生成一版可复核的 starter issues，可以运行 `PYTHON=.venv/bin/python make launch-pack`，再打开 `.tmp/launch/launch_pack.md`。
 这页保留人工精修版本，[自动生成首发运营包](/08-publication/13-generated-launch-pack) 保留机器生成版本，两者可以互相校对。
 
@@ -23,10 +25,10 @@
 - 建议范围
 - 验收标准
 - 推荐验证命令
-- 默认 labels
+- 推荐 labels
 
-初期只使用 GitHub 默认 labels：`documentation`、`enhancement`、`good first issue`、`help wanted`、`question`。
-如果你已经在仓库里创建了 `lab`、`evidence`、`feedback`、`case-study` 等自定义标签，可以手动补上。
+新仓库初期可以只使用 GitHub 默认 labels：`documentation`、`enhancement`、`good first issue`、`help wanted`、`question`。
+本仓库已经创建 `lab`、`evidence`、`feedback`、`real-backend`、`observability`、`gateway`、`eval`、`finetune`、`community`、`ci`、`dependencies` 和 `security` 等自定义标签；首批 issues 已按主题补充这些标签。
 
 ## 推荐创建顺序
 

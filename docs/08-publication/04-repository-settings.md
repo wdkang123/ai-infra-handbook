@@ -173,7 +173,7 @@ Pages 会在推送到默认分支并命中文档相关路径时自动发布。
 - Learning question
 - Roadmap task
 
-建议在 GitHub 上配这些 labels：
+当前仓库已经创建这些 labels：
 
 | Label | 用途 |
 | --- | --- |
@@ -184,14 +184,23 @@ Pages 会在推送到默认分支并命中文档相关路径时自动发布。
 | `lab` | hands-on lab 相关任务 |
 | `evidence` | 输出证据、manifest、报告样例相关任务 |
 | `feedback` | 共学、公开演示和读者反馈 |
+| `real-backend` | vLLM、SGLang 或 OpenAI-compatible 真实后端迁移 |
+| `observability` | metrics、events、tracing、logs 和调试证据 |
+| `gateway` | AI Gateway、路由、鉴权、fallback、cache、限流 |
+| `eval` | eval、release recommendation、leaderboard、sample analysis |
+| `finetune` | dataset registry、checkpoint、export、lineage |
+| `community` | 贡献路径、workshop、维护节奏 |
+| `ci` | GitHub Actions、Pages、release validation |
+| `dependencies` | Dependabot、npm、pip、GitHub Actions 版本维护 |
+| `security` | 公开安全、密钥、隐私和 security check |
 | `question` | 学习问题或设计讨论 |
 
-模板默认只引用 GitHub 默认 labels，避免新仓库因为不存在的 `evidence`、`feedback`、`lab` 等标签产生提示。等你真正创建这些自定义 labels 后，可以再手动补到 issue 或模板里。更完整的分类口径见 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels)。
+首发前模板只引用 GitHub 默认 labels，避免新仓库因为不存在的 `evidence`、`feedback`、`lab` 等标签产生提示。现在自定义 labels 已经创建，`Evidence example`、`Hands-on lab idea` 和 `Workshop feedback` 模板已经可以自动带上更细标签。更完整的分类口径见 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels)。
 
 ## 7. 首批公开 issue
 
 第一次公开后，可以创建几条路线图 issue。  
-它们不一定马上做，但能告诉读者项目欢迎什么贡献。
+本仓库已经从 launch pack 创建首批 #9 到 #16 good first issues，用来告诉读者项目欢迎什么贡献。
 
 更推荐的做法是先运行：
 
@@ -200,7 +209,7 @@ PYTHON=.venv/bin/python make roadmap-pack
 PYTHON=.venv/bin/python make launch-pack
 ```
 
-然后从 [自动生成路线图包](/08-publication/05-generated-roadmap-pack) 或 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 里挑选首批 5 到 8 条。这样每条 issue 都能带上学习价值、建议文件、验收标准和验证命令，并且首批标签默认不会引用新仓库里还不存在的自定义 labels。
+然后从 [自动生成路线图包](/08-publication/05-generated-roadmap-pack) 或 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 里挑选 5 到 8 条。这样每条 issue 都能带上学习价值、建议文件、验收标准和验证命令；如果仓库已经创建自定义 labels，可以再补上 `lab`、`evidence`、`real-backend`、`observability` 等主题标签。
 
 建议首批 issue：
 
@@ -238,13 +247,11 @@ PYTHON=.venv/bin/python make launch-pack
 
 ## 9. Release 建议
 
-如果你准备打第一个 release，可以用：
+第一个 release 已经发布：
 
-```text
-v0.1.0-learning-site
-```
+- [AI Infra Handbook v0.1.0-learning-site](https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site)
 
-Release notes 可以包含：
+后续 release notes 可以沿用这些信息结构：
 
 - VitePress 学习站
 - 四个可运行学习项目

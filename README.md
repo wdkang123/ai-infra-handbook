@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/wdkang123/ai-infra-handbook/actions/workflows/ci.yml/badge.svg)](https://github.com/wdkang123/ai-infra-handbook/actions/workflows/ci.yml)
 [![Docs Pages](https://github.com/wdkang123/ai-infra-handbook/actions/workflows/docs-pages.yml/badge.svg)](https://github.com/wdkang123/ai-infra-handbook/actions/workflows/docs-pages.yml)
+[![Release](https://img.shields.io/github/v/release/wdkang123/ai-infra-handbook?label=release)](https://github.com/wdkang123/ai-infra-handbook/releases/latest)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
 ![AI Infra Handbook social preview](./docs/public/og-image.png)
@@ -9,6 +10,12 @@
 > 面向后端、平台和 AI 应用开发者的可运行 AI Infra 工程学习项目：用四个本地模块跑通一次 LLM 请求、网关治理、评测建议、训练资产 lineage 和 evidence packet。
 
 **English summary:** AI Infra Handbook is a runnable learning project for backend, platform, and AI application developers. It explains the minimum AI infrastructure path with local services, request evidence, eval reports, training manifests, and migration notes. It is not a production platform.
+
+在线入口：
+
+- 文档站：https://wdkang123.github.io/ai-infra-handbook/
+- v0.1.0 release：https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
+- Good first issues：https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
 
 ## 适合谁
 
@@ -213,7 +220,7 @@ PYTHON=.venv/bin/python make launch-pack
 `scripts/build_workshop_packet.py` 会把课程目录和发布摘要合成 JSON / Markdown 共学包，方便讲师安排议程、拆分模块、布置学习者交付和收集复盘问题。
 `scripts/build_assessment_pack.py` 会把课程目录和共学包合成 JSON / Markdown 测评包，方便按模块生成题目、证据要求、rubric 和 Capstone 追问。
 `scripts/build_roadmap_pack.py` 会把发布摘要和测评包合成 JSON / Markdown 路线图包，方便整理首批 GitHub issue 种子、推荐 label、验收标准和验证命令。
-`scripts/build_launch_pack.py` 会把发布摘要和路线图包合成 JSON / Markdown 首发运营包，并生成 `.tmp/launch/github-issues/*.md` 单条 issue 草稿，方便统一 release notes、starter issues、默认标签规范和发布后复盘清单。
+`scripts/build_launch_pack.py` 会把发布摘要和路线图包合成 JSON / Markdown 首发运营包，并生成 `.tmp/launch/github-issues/*.md` 单条 issue 草稿，方便统一 release notes、starter issues、标签规范和发布后复盘清单。
 
 ## 核心学习入口
 
@@ -351,6 +358,8 @@ README 第一屏只保留启动路径；完整学习入口放在这里，方便�
 - [安全说明](./SECURITY.md)
 - [公开发布清单](./PUBLICATION_CHECKLIST.md)
 - [更新日志](./CHANGELOG.md)
+- [v0.1.0-learning-site Release](https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site)
+- [Good First Issues](https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22)
 - [MIT License](./LICENSE)
 - [内容写作规范](./docs/08-publication/02-content-style-guide.md)
 - [公开路线图](./docs/08-publication/03-public-roadmap.md)
@@ -358,8 +367,8 @@ README 第一屏只保留启动路径；完整学习入口放在这里，方便�
 - [维护节奏与运营清单](./docs/08-publication/08-maintainer-rhythm.md)
 - [Issue 分类与标签策略](./docs/08-publication/09-issue-triage-and-labels.md)
 - [v0.1 首发发布手册](./docs/08-publication/10-v0-1-release-playbook.md)
-- [首批公开 Issues 草稿](./docs/08-publication/11-first-public-issues.md)
-- [v0.1 Release Notes 草稿](./docs/08-publication/12-v0-1-release-notes-draft.md)
+- [首批公开 Issues 草稿（可复制模板）](./docs/08-publication/11-first-public-issues.md)
+- [v0.1 Release Notes 草稿（历史模板）](./docs/08-publication/12-v0-1-release-notes-draft.md)
 - [Starter Issues](./docs/08-publication/15-starter-issues.md)
 - [v0.1.0 Release Notes](./docs/08-publication/16-v0-1-release-notes.md)
 - [社区贡献路径](./docs/community/00-overview.md)
@@ -380,7 +389,7 @@ README 第一屏只保留启动路径；完整学习入口放在这里，方便�
 - 课程大纲、项目成熟度地图、两周学习计划、发布前验收 Lab 已经能支撑公开分享前的自查
 - 示例输出与证据库已经能支撑读者按输出证据做复盘和公开演示
 - 共学与公开分享套件已经能支撑学习小组、公开演示、贡献协作和 GitHub 首发计划
-- v0.1.0 release notes、starter issues、community path、First PR Playbook、公开数据与证据规范、维护者 Triage 节奏、landing pages 和 `llms.txt` 已经补齐公开增长入口
+- `v0.1.0-learning-site` 已正式发布，首批 #9 到 #16 good first issues 已创建，community path、First PR Playbook、公开数据与证据规范、维护者 Triage 节奏、landing pages 和 `llms.txt` 已经补齐公开增长入口
 - vLLM、SGLang、OpenTelemetry GenAI、Prometheus metrics 和 Eval release gate 已经有迁移设计锚点
 - release brief 已经能把 eval recommendation 映射成 pass / warn / block 的公开发布风险
 
@@ -394,5 +403,5 @@ README 第一屏只保留启动路径；完整学习入口放在这里，方便�
 - 给 gateway / inference 增加 OpenTelemetry GenAI tracing 的版本化映射
 - 把当前 metrics 和真实 vLLM / SGLang runtime metrics 对齐到 Prometheus 观察清单
 - 把 eval release gate 继续接入 evidence packet、CI release check 和发布 PR 模板
-- 把 starter issues 转成 GitHub issues，并根据读者反馈持续拆小
+- 根据首批 GitHub issues 和读者反馈持续拆小任务
 - 继续补真实失败案例、lab 和 evidence packet，让内容从“能读”继续变成“能验证、能贡献”

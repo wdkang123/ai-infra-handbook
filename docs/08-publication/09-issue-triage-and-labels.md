@@ -4,11 +4,11 @@
 
 好的 issue 分类不是为了看起来专业，而是让读者反馈、贡献任务、路线图和 PR 验收能接到一起。
 
-如果 issue 没有分类、没有上下文、没有验收标准，维护者会很快被噪音淹没；如果分类过重，又会让第一次贡献的人不敢开始。所以这页采用一个轻量策略：先用 GitHub 默认标签，等协作真的变多后再扩展自定义标签。
+如果 issue 没有分类、没有上下文、没有验收标准，维护者会很快被噪音淹没；如果分类过重，又会让第一次贡献的人不敢开始。所以这页采用一个轻量策略：先用 GitHub 默认标签启动协作，再在确实需要筛选时补充少量自定义标签。本仓库在 v0.1.0-learning-site 发布后已经创建了第一批自定义 labels。
 
 ## 默认原则
 
-先用 GitHub 默认标签，等协作真的变多后再增加自定义标签。
+先用 GitHub 默认标签启动协作，确认 issue template 和首批任务没有噪音后，再增加自定义标签。
 
 原因很简单：新仓库默认通常已经有 `bug`、`documentation`、`enhancement`、`good first issue`、`help wanted`、`question` 等标签。
 
@@ -43,33 +43,38 @@ Issue 不是聊天记录的替代品，而是可维护任务的入口。
 | `invalid` | 不符合范围 | 无法复现、信息不足、和项目目标无关 |
 | `wontfix` | 明确暂不处理 | 超出学习型项目边界或当前阶段不做 |
 
-### 可选自定义标签
+### 当前自定义标签
 
-等你准备长期维护时，可以再创建：
+本仓库当前已经创建：
 
 | Label | 建议用途 |
 | --- | --- |
 | `lab` | hands-on lab 任务 |
 | `evidence` | 示例输出、报告、manifest、截图和字段解释 |
 | `feedback` | 共学、公开演示、读者体验反馈 |
-| `case-study` | 工程复盘故事 |
+| `real-backend` | vLLM、SGLang 或 OpenAI-compatible 后端迁移 |
+| `observability` | metrics、events、tracing、logs 和调试证据 |
+| `gateway` | AI Gateway、路由、鉴权、fallback、cache、限流 |
+| `eval` | eval、release recommendation、leaderboard、sample analysis |
+| `finetune` | dataset registry、checkpoint、export、lineage |
+| `community` | 贡献路径、workshop、维护节奏 |
 | `ci` | GitHub Actions、Pages、构建链路 |
 | `dependencies` | Dependabot、npm、pip、GitHub Actions 版本维护 |
-| `python` | Python 项目、脚本、测试和 lint |
+| `security` | 公开安全、密钥、隐私和 security check |
 
-创建这些标签之前，不要在模板或 bot 配置中强制引用它们。
+这些标签用于筛选和维护，不替代默认标签。比如一个任务仍然可以同时是 `documentation`、`good first issue` 和 `evidence`。
 
 ## 当前模板映射
 
-仓库里的 issue templates 应该只引用已存在的默认标签。
+仓库里的 issue templates 只引用已经存在的标签。
 
-| Template | 默认 labels | 说明 |
+| Template | 自动 labels | 说明 |
 | --- | --- | --- |
 | Bug report | `bug` | 要求复现步骤和脱敏输出 |
 | Docs improvement | `documentation` | 处理解释、链接和学习路径问题 |
-| Hands-on lab idea | `enhancement`, `documentation` | 新 lab 先按学习体验增强处理 |
-| Evidence example | `documentation` | 如果已创建 `evidence`，可以再手动补 |
-| Workshop feedback | `documentation` | 如果已创建 `feedback`，可以再手动补 |
+| Hands-on lab idea | `lab`, `enhancement`, `documentation` | 新 lab 先按学习体验增强处理 |
+| Evidence example | `documentation`, `evidence` | 输出证据、manifest、报告和字段解释 |
+| Workshop feedback | `documentation`, `feedback`, `community` | 共学、公开演示和读者反馈 |
 | Learning question | `question` | 可沉淀到 FAQ、排障或路线图 |
 | Roadmap task | `enhancement`, `help wanted` | 从 roadmap-pack 或维护复盘拆出的任务 |
 

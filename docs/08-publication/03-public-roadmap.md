@@ -113,7 +113,7 @@ PYTHON=.venv/bin/python make launch-pack
 
 - 根据真实读者反馈补 FAQ
 - 从 [自动生成路线图包](/08-publication/05-generated-roadmap-pack) 中选择 2 到 3 条 good first issue
-- 从 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 中复核首批 issue 的默认 labels 和验收命令
+- 从 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 中复核首批 issue 的 labels 和验收命令
 - 给每个 overview 增加“学完你能做什么”
 - 给 lab 增加更多示例输出和证据包模板
 - 根据共学反馈改进学习者工作簿、议程和公开演示材料

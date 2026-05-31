@@ -56,7 +56,7 @@ PYTHON=.venv/bin/python make launch-pack
 `workshop-packet` 会继续把课程目录和发布摘要合成议程、模块卡片、学习者交付和复盘问题，方便你直接组织共学或公开演示。
 `assessment-pack` 会把课程目录和共学包合成模块题目、证据要求、rubric 和 Capstone review，方便读者自测或 reviewer 复盘。
 `roadmap-pack` 会把发布摘要和测评包合成首批 GitHub issue 种子，方便把 FAQ、证据库、迁移指南和模块深挖任务拆成可贡献的小任务。
-`launch-pack` 会把发布摘要和路线图包合成首发运营包，方便统一 release notes、starter issues、默认标签规范和发布后复盘清单。
+`launch-pack` 会把发布摘要和路线图包合成首发运营包，方便统一 release notes、starter issues、标签规范和发布后复盘清单。
 
 ### 3. README 能独立解释项目
 
@@ -134,7 +134,7 @@ PYTHON=.venv/bin/python make launch-pack
 ### 9. Issue 分类要低噪音
 
 Issue template 和 bot 配置不要引用仓库里不存在的 labels。
-初期优先使用 GitHub 默认标签，例如 `bug`、`documentation`、`enhancement`、`good first issue`、`help wanted`、`question`。等贡献真的变多后，再创建 `lab`、`evidence`、`feedback`、`ci`、`dependencies` 等自定义标签。
+新仓库初期可以优先使用 GitHub 默认标签，例如 `bug`、`documentation`、`enhancement`、`good first issue`、`help wanted`、`question`。本仓库在 `v0.1.0-learning-site` 发布后已经补齐 `lab`、`evidence`、`feedback`、`real-backend`、`observability`、`gateway`、`eval`、`finetune`、`community`、`ci`、`dependencies` 和 `security` 等自定义 labels，用来让公开反馈更容易筛选。
 
 具体分类见 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels)。
 
@@ -179,7 +179,11 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 - Dependabot weekly grouped updates
 - 支持手动触发和文档相关 push 自动发布的 GitHub Pages workflow
 
+当前远端状态也已经进入公开增长态：`v0.1.0-learning-site` GitHub Release 已发布，首批 #9 到 #16 good first issues 已从 launch pack 落地，自定义 labels 已经创建，后续可以把读者反馈继续滚动拆成 FAQ、lab、output evidence 和 migration 任务。
+
 ## 推荐发布顺序
+
+下面顺序适合新仓库从零公开。本仓库已经完成 repo、Pages、首个 release、首批 issues 和基础 labels，后续主要按第 10 步持续维护。
 
 1. 创建 GitHub repo
 2. 推送代码
@@ -188,8 +192,8 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 5. 配置 GitHub Pages 为 GitHub Actions
 6. 手动运行一次 docs-pages workflow，确认 Pages 配置可用
 7. 把在线站点链接补到 README
-8. 根据 [v0.1 首发发布手册](/08-publication/10-v0-1-release-playbook)、[v0.1 Release Notes 草稿](/08-publication/12-v0-1-release-notes-draft)、[v0.1.0 Release Notes](/08-publication/16-v0-1-release-notes) 和 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 准备首个 release notes
-9. 根据 [GitHub 发布计划](/14-workshop-kit/06-github-release-plan)、[首批公开 Issues 草稿](/08-publication/11-first-public-issues)、[Starter Issues](/08-publication/15-starter-issues) 和 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 创建第一批 roadmap issues
+8. 根据 [v0.1 首发发布手册](/08-publication/10-v0-1-release-playbook)、[v0.1 Release Notes 草稿](/08-publication/12-v0-1-release-notes-draft)、[v0.1.0 Release Notes](/08-publication/16-v0-1-release-notes) 和 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 准备或复核首个 release notes
+9. 根据 [GitHub 发布计划](/14-workshop-kit/06-github-release-plan)、[首批公开 Issues 草稿](/08-publication/11-first-public-issues)、[Starter Issues](/08-publication/15-starter-issues) 和 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 创建或更新第一批 roadmap issues
 10. 用 [自动生成路线图包](/08-publication/05-generated-roadmap-pack)、[社区贡献路径](/community/00-overview)、[First PR Playbook](/community/01-first-pr-playbook)、[公开数据与证据规范](/community/02-safe-data-and-evidence)、[维护者 Triage 节奏](/community/03-triage-and-maintainer-rhythm) 和 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 持续补充 good first issue、docs、lab 和 evidence 任务
 
 ## 发布后优先收集什么反馈

@@ -3,3 +3,9 @@ contact_links:
   - name: Documentation site
     url: https://wdkang123.github.io/ai-infra-handbook/
     about: Read the public learning site before opening an issue.
+  - name: Good first issues
+    url: https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
+    about: Start here if you want to make a small first contribution.
+  - name: Latest release
+    url: https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
+    about: Check the current public learning release and validation notes.

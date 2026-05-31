@@ -113,4 +113,4 @@ PYTHON=.venv/bin/python make launch-pack
 2. 给 gateway / inference 增加 OpenTelemetry GenAI tracing 的版本化映射。
 3. 把当前 Prometheus-style metrics 和 vLLM metrics 对齐到可观察清单。
 4. 把 eval regression gate 从示例推进到 release brief 的强约束。
-5. 把 starter issue 转成 GitHub issue，并按社区反馈滚动维护。
+5. 按首批 #9 到 #16 starter issues 和社区反馈滚动维护 FAQ、lab、output evidence 和 migration notes。

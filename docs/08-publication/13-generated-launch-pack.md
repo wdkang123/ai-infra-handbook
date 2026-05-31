@@ -17,7 +17,7 @@ docs inventory -> course catalog -> evidence packet -> release brief -> assessme
 - 这次 release 应该怎么介绍
 - 哪些 issue 适合作为首批公开任务
 - 发布后 2 小时、24 小时、7 天和 30 天要检查什么
-- 默认 GitHub labels 是否足够支撑首发
+- GitHub labels 是否足够支撑首发和发布后筛选
 
 它不是自动发布工具，而是公开发布前的运营检查包。
 
@@ -178,7 +178,7 @@ Markdown 产物适合直接人工阅读和复核。
 | 未识别自定义标签 | `enhancement` |
 
 这样首批 issue 可以直接创建，不会因为引用未创建标签而增加维护噪音。
-等贡献变多后，再按 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels) 创建更细标签。
+当前仓库已经创建了第一批自定义 labels，并把 #9 到 #16 good first issues 补充到更细主题标签上。后续如果把 `launch-pack` 用在一个全新仓库，仍然建议先用默认标签落地，再按 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels) 创建更细标签。
 
 ## Starter issues 怎么落地
 
@@ -213,7 +213,7 @@ Markdown 产物适合直接人工阅读和复核。
 2. 打开 `.tmp/launch/launch_pack.md` 和 `.tmp/launch/github-issues/`。
 3. 先看 `Validation`，确认所有字段都为 ready。
 4. 从 `Release Notes Draft` 复制首版 release notes，并按当天实际验证结果删改。
-5. 从 `Starter Issues` 或单条 issue markdown 挑 3 到 6 条创建到 GitHub。
+5. 从 `Starter Issues` 或单条 issue markdown 挑 3 到 6 条创建到 GitHub；如果仓库已经有自定义 labels，再补上 `lab`、`evidence`、`real-backend`、`observability` 等主题标签。
 6. 保留 issue 中的 learning value、suggested files、acceptance criteria 和 verification commands。
 7. 发布后按 `Post-release Checklist` 做 2 小时、24 小时、7 天和 30 天复盘。
 

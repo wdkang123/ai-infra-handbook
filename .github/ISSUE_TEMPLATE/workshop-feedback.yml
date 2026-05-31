@@ -3,6 +3,8 @@ description: Share feedback from self-study, a study group, or a public walkthro
 title: "[Workshop] "
 labels:
   - documentation
+  - feedback
+  - community
 body:
   - type: textarea
     id: context

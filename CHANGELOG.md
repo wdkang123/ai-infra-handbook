@@ -5,6 +5,13 @@
 
 ## Unreleased
 
+### Changed
+
+- 发布后维护项会记录在这里。
+- 同步 README、发布文档、issue 模板和 AI 工具入口中的公开发布状态，反映 `v0.1.0-learning-site` release、首批 GitHub issues 与自定义 labels 已经落地。
+
+## v0.1.0-learning-site - 2026-05-31
+
 ### Added
 
 - 新增 VitePress 学习站入口、导航、侧边栏和本地构建流程。

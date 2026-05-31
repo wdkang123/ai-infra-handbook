@@ -2,6 +2,7 @@ name: Hands-on lab idea
 description: Propose a new practical exercise for the learning site.
 title: "[Lab] "
 labels:
+  - lab
   - enhancement
   - documentation
 body:

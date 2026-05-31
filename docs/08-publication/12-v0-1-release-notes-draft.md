@@ -1,5 +1,7 @@
 # v0.1 Release Notes 草稿
 
+> 当前仓库已经基于正式稿发布 `v0.1.0-learning-site`。这页继续保留为历史模板和下一次 release 草稿参考，正式发布说明见 [v0.1.0 Release Notes](/08-publication/16-v0-1-release-notes)。
+
 这页给出一份更接近最终 GitHub Release 的 v0.1 草稿。
 它和 [v0.1 首发发布手册](/08-publication/10-v0-1-release-playbook) 的区别是：首发手册解释“如何发布”，这页更像“发布时可以直接贴什么”。
 
@@ -122,8 +124,8 @@ The default path intentionally uses mock/local scaffolds so readers can run, ins
 
 ## Suggested First Issues
 
-发布后可以从 [首批公开 Issues 草稿](/08-publication/11-first-public-issues) 或 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 中挑 6 到 10 条创建。
-最推荐先创建：
+当前仓库已经创建首批 #9 到 #16 good first issues。后续新增一批时，可以继续从 [首批公开 Issues 草稿](/08-publication/11-first-public-issues) 或 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 中挑 6 到 10 条创建。
+下一批仍然推荐优先覆盖：
 
 ```text
 - [Docs] Add first-run FAQ entries for setup and local docs startup
@@ -145,7 +147,7 @@ After publishing:
 - Confirm README links to the public site and release notes if needed
 - Confirm ci and docs-pages are green on main
 - Confirm open PR count is expected
-- Create the first public issues
+- Confirm the first public issues are linked, labeled, and still small enough for first-time contributors
 - Watch first-week feedback and route it to FAQ, troubleshooting, labs, evidence, or roadmap
 ```
 
