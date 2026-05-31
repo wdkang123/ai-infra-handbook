@@ -27,7 +27,7 @@ AI Infra Handbook v0.1.0 is the first public learning release. It is a learning 
 | Eval | run、compare、leaderboard、sample analysis、release recommendation | 理解质量如何进入发布判断 |
 | Finetune | dataset registry、run manifest、checkpoint index、export manifest、lineage | 理解训练资产如何复现 |
 | Public growth | release notes、starter issues、community path、landing pages、llms.txt | 让项目更适合公开传播和贡献 |
-| Migration anchors | vLLM、SGLang、OpenTelemetry GenAI、Prometheus metrics、eval regression gate | 为真实 AI Infra 演进留接口 |
+| Migration anchors | OpenAI-compatible smoke、vLLM、SGLang、OpenTelemetry GenAI、Prometheus metrics、eval regression gate | 为真实 AI Infra 演进留接口 |
 
 ## 验证命令
 
@@ -37,6 +37,7 @@ AI Infra Handbook v0.1.0 is the first public learning release. It is a learning 
 PYTHON=.venv/bin/python make docs-quality
 PYTHON=.venv/bin/python make infra-check
 PYTHON=.venv/bin/python make infra-smoke
+PYTHON=.venv/bin/python make openai-compatible-smoke
 PYTHON=.venv/bin/python make public-check
 ```
 
@@ -78,6 +79,7 @@ PYTHON=.venv/bin/python make launch-pack
 - 四个可运行学习项目：`inference-service`、`ai-gateway`、`eval-module`、`finetune-demo`
 - request id、events、metrics、eval report、manifest 和 evidence packet 证据链
 - Labs、案例复盘、输出证据库、共学套件和学习自测
+- OpenAI-compatible adapter smoke：本地 fake upstream、non-stream、stream、events、metrics 证据
 - vLLM、SGLang、OpenTelemetry GenAI、Prometheus metrics 和 Eval release gate 迁移路线
 
 ### Validation
@@ -85,6 +87,7 @@ PYTHON=.venv/bin/python make launch-pack
 - `PYTHON=.venv/bin/python make docs-quality`
 - `PYTHON=.venv/bin/python make infra-check`
 - `PYTHON=.venv/bin/python make infra-smoke`
+- `PYTHON=.venv/bin/python make openai-compatible-smoke`
 - `PYTHON=.venv/bin/python make public-check`
 
 ### Known boundaries
@@ -106,7 +109,7 @@ PYTHON=.venv/bin/python make launch-pack
 
 ## 下一阶段路线
 
-1. 把 vLLM adapter 从设计页推进到可选实现。
+1. 把 vLLM adapter 从设计页推进到基于现有 OpenAI-compatible smoke 的可选 follow-up lab。
 2. 给 gateway / inference 增加 OpenTelemetry GenAI tracing 的版本化映射。
 3. 把当前 Prometheus-style metrics 和 vLLM metrics 对齐到可观察清单。
 4. 把 eval regression gate 从示例推进到 release brief 的强约束。

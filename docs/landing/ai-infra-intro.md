@@ -1,9 +1,16 @@
+---
+title: AI Infra 入门
+description: 面向后端、平台和 AI 应用开发者的 AI Infra 入门路径，先用 Quickstart 跑出 request id、events、metrics、eval report 和 evidence packet，再理解四层系统边界。
+---
+
 # AI Infra 入门
 
 > 本页解决：第一次接触 AI Infra 时应该从哪条主线开始。
 > 读完能做：理解 AI Infra 的四层系统图，并选择 Quickstart、学习路线或专题章节。
 > 关联代码：`projects/inference-service`、`projects/ai-gateway`、`projects/eval-module`、`projects/finetune-demo`。
 > 验证命令：`PYTHON=.venv/bin/python make quickstart`。
+
+English summary: AI Infra Handbook is a runnable learning project for backend, platform and AI application developers. Start with the mock path, inspect real evidence, then migrate carefully toward real serving and observability.
 
 AI Infra 不是把模型 API 包一层，也不是只看 serving benchmark。它更像一组围绕模型能力交付、运行、治理、评估和迭代的工程系统。
 
@@ -36,6 +43,12 @@ AI Infra 不是把模型 API 包一层，也不是只看 serving benchmark。它
 - 跑完有没有 evidence packet
 
 这些证据比“听过多少工具名”更重要。
+
+## 一个容易误解的点
+
+很多新手会把 AI Infra 理解成“换一个更强的推理后端”。这只解决了模型运行层的一部分问题。真正的工程分界在于：当一次请求失败、一次评测退化、一次训练产物无法追溯时，你有没有稳定的证据能说明发生了什么。
+
+所以本项目第一轮故意保留 mock 默认路径。mock 的价值不是假装生产可用，而是让你在没有 GPU、没有真实 API key 的情况下，也能练习 request id、events、metrics、report、manifest 和 evidence packet 这条证据链。
 
 ## FAQ
 

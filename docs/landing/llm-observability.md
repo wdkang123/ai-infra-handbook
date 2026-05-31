@@ -1,3 +1,8 @@
+---
+title: LLM Observability
+description: 从 request id、headers、events timeline、metrics、failure summary 到 evidence packet，学习如何复盘一次 LLM 请求，而不只看接口是否返回。
+---
+
 # LLM Observability
 
 > 本页解决：LLM 系统怎么从“接口能返回”升级到“请求可解释”。
@@ -5,11 +10,19 @@
 > 关联代码：`projects/ai-gateway`、`projects/inference-service`、`scripts/integration_smoke_test.sh`。
 > 验证命令：`PYTHON=.venv/bin/python make infra-smoke`。
 
+English summary: Observability starts with a request-level evidence chain, then grows into tracing, metrics and release-quality diagnostics.
+
 LLM Observability 不只是 dashboard。对学习者来说，它首先是一条证据链：
 
 ```text
 request id -> headers -> events timeline -> metrics -> failure summary -> evidence packet
 ```
+
+## 工程判断
+
+这个项目先做 events，再讨论 OpenTelemetry，不是因为 events 比 tracing 高级，而是因为学习者需要先看懂“单次请求发生了什么”。如果一开始就接 SDK、collector、exporter，很容易把注意力放在工具配置上，反而看不清 request id、latency、token usage、upstream error 这些语义。
+
+生产系统应该把这些事件映射进 traces、logs 和 metrics，并且明确字段版本。学习项目只保留最小字段，是为了让你先能手工复盘，再理解为什么需要自动化观测。
 
 ## 先看哪三个入口
 

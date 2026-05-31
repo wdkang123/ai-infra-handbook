@@ -26,6 +26,7 @@
 
 - [15 分钟 Quickstart](/quickstart/15-minute-demo)：补环境差异、预期输出或失败排查。
 - [Starter Issues](/08-publication/15-starter-issues)：选一个范围明确的公开首发任务。
+- 运行 `PYTHON=.venv/bin/python make launch-pack` 后查看 `.tmp/launch/github-issues/*.md`：每个文件是一条可复制到 GitHub 的 issue 草稿。
 - [First PR Playbook](/community/01-first-pr-playbook)：按改动类型选择验证命令和 PR 证据。
 - [公开数据与证据规范](/community/02-safe-data-and-evidence)：确认输出、截图、toy data 和 manifest 可以公开。
 - [输出证据库](/13-output-gallery/00-overview)：补更清楚的字段说明和复盘例子。

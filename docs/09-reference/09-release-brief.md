@@ -15,6 +15,7 @@
 - 学习站结构是否完整
 - 课程主线是否缺路由
 - 端到端证据是否齐全
+- OpenAI-compatible adapter 证据是否已采集
 - eval 发布建议是什么
 - finetune export 是否成功
 - 当前项目应该如何被公开定位
@@ -45,8 +46,11 @@ release brief 的作用是把这些材料收束成一次“发布前体检”。
 
 ```bash
 PYTHON=.venv/bin/python make infra-smoke
+PYTHON=.venv/bin/python make openai-compatible-smoke
 PYTHON=.venv/bin/python make release-brief
 ```
+
+其中 `openai-compatible-smoke` 是进阶可选项。跑过之后，release brief 的 `Runtime Evidence` 会额外展示 adapter 模式、non-stream 状态、fake upstream marker 和 stream `[DONE]` 证据；没跑过时，不影响默认 quickstart 发布摘要。
 
 默认输出：
 
@@ -161,7 +165,7 @@ next_review_questions
 - `Validation`：自动门禁信号
 - `Release Gate`：pass / warn / block 和原因
 - `Learning Site`：章节、主线和学习材料统计
-- `Runtime Evidence`：serving、eval、finetune 关键运行证据
+- `Runtime Evidence`：serving、eval、finetune 关键运行证据；如果已采集，也会包含 OpenAI-compatible adapter 证据
 - `Recommended Commands`：发布前推荐命令
 - `Next Review Questions`：公开前最后一轮人工复盘问题
 

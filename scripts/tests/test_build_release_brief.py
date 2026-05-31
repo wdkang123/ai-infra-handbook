@@ -78,6 +78,24 @@ def minimal_evidence() -> dict:
     }
 
 
+def evidence_with_openai_compatible() -> dict:
+    payload = minimal_evidence()
+    payload["summary"]["section_count"] = 4
+    payload["summary"]["available_sections"] = ["serving_gateway", "eval", "finetune", "openai_compatible"]
+    payload["summary"]["available_section_count"] = 4
+    payload["summary"]["openai_compatible_status"] = "available"
+    payload["sections"]["openai_compatible"] = {
+        "status": "available",
+        "health": {"inference_engine": "openai-compatible"},
+        "requests": {
+            "non_stream_status_code": 200,
+            "fake_upstream_marker_present": True,
+            "stream_done_marker_present": True,
+        },
+    }
+    return payload
+
+
 def test_build_release_brief_combines_inventory_and_evidence(tmp_path: Path) -> None:
     inventory = tmp_path / "inventory.json"
     evidence = tmp_path / "evidence.json"
@@ -97,6 +115,21 @@ def test_build_release_brief_combines_inventory_and_evidence(tmp_path: Path) -> 
     assert brief["runtime_evidence"]["eval"]["release_gate"] == "warn"
     assert "AI Infra Release Brief" in render_markdown(brief)
     assert "## Release Gate" in render_markdown(brief)
+
+
+def test_build_release_brief_surfaces_openai_compatible_evidence(tmp_path: Path) -> None:
+    inventory = tmp_path / "inventory.json"
+    evidence = tmp_path / "evidence.json"
+    write_json(inventory, minimal_inventory())
+    write_json(evidence, evidence_with_openai_compatible())
+
+    brief = build_release_brief(inventory, evidence, strict=True)
+
+    assert brief["summary"]["evidence_sections"] == 4
+    assert brief["runtime_evidence"]["openai_compatible"]["inference_engine"] == "openai-compatible"
+    markdown = render_markdown(brief)
+    assert "OpenAI-compatible adapter status" in markdown
+    assert "OpenAI-compatible fake marker" in markdown
 
 
 def test_release_gate_maps_eval_approve_to_public_pass(tmp_path: Path) -> None:

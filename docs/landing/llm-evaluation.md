@@ -1,3 +1,8 @@
+---
+title: LLM Evaluation
+description: 学习如何把 LLM 单次分数变成可解释的 run、compare、sample analysis、leaderboard 和 release recommendation，并理解 pass/warn/block 发布判断。
+---
+
 # LLM Evaluation
 
 > 本页解决：LLM 评测如何从单次分数走向发布判断。
@@ -5,9 +10,17 @@
 > 关联代码：`projects/eval-module`、`scripts/build_release_brief.py`。
 > 验证命令：`PYTHON=.venv/bin/python make infra-smoke`。
 
+English summary: Learn how evaluation outputs become release evidence, including regression checks, recommendation states and failure review material.
+
 LLM Evaluation 的重点不是得到一个漂亮分数，而是回答：
 
 > 这个 candidate 是否有足够证据进入下一阶段？
+
+## 一个具体取舍
+
+本项目没有把评测做成“分数越高越好”的排行榜，而是保留 `run -> compare -> recommendation`。原因很简单：公开学习项目里最值得训练的不是刷分，而是判断证据是否可比。
+
+真实生产里，candidate 可能因为路由变化、fallback、prompt 模板、样本污染或 token 成本变化而看起来变好。这里的 `pass / warn / block` 是一个简化版发布门禁，用来提醒读者：分数只是证据之一，发布判断必须说明理由。
 
 ## 最小证据链
 

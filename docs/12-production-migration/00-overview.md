@@ -130,6 +130,8 @@
 
 对应章节：
 
+- [OpenAI-compatible Backend Adapter](/12-production-migration/09-openai-compatible-backend-adapter)
+- [OpenAI-compatible Backend Lab](/07-hands-on-labs/07-openai-compatible-backend-lab)
 - [Serving 后端迁移](/12-production-migration/01-serving-backend-migration)
 - [从学习型服务到真实 Serving Stack](/02-inference-serving/10-from-learning-service-to-real-serving-stack)
 - [vLLM Adapter 设计](/12-production-migration/05-vllm-adapter-design)
@@ -253,6 +255,7 @@ Train or prompt/model change
 - [OpenTelemetry GenAI Tracing 设计](/12-production-migration/06-opentelemetry-genai-tracing)
 - [Prometheus Metrics 对照表](/12-production-migration/07-prometheus-metrics-map)
 - [SGLang 迁移对比](/12-production-migration/08-sglang-migration-notes)
+- [OpenAI-compatible Backend Adapter](/12-production-migration/09-openai-compatible-backend-adapter)
 
 ## 一张迁移地图
 

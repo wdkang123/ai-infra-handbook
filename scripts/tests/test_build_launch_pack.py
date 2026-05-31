@@ -9,6 +9,7 @@ from scripts.build_launch_pack import (
     LaunchPackError,
     build_launch_pack,
     normalize_labels,
+    render_issue_markdown,
     render_markdown,
     write_outputs,
 )
@@ -19,8 +20,8 @@ def write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload))
 
 
-def minimal_release_brief(*, ready: bool = True) -> dict:
-    return {
+def minimal_release_brief(*, ready: bool = True, openai_compatible: bool = False) -> dict:
+    payload = {
         "report_type": "ai_infra_release_brief",
         "summary": {
             "release_readiness": "ready" if ready else "review",
@@ -28,7 +29,15 @@ def minimal_release_brief(*, ready: bool = True) -> dict:
             "course_tracks": 7,
         },
         "validation": {"ready_for_public_review": ready},
+        "runtime_evidence": {"available_sections": ["serving_gateway", "eval", "finetune"]},
     }
+    if openai_compatible:
+        payload["runtime_evidence"]["available_sections"].append("openai_compatible")
+        payload["runtime_evidence"]["openai_compatible"] = {
+            "status": "available",
+            "inference_engine": "openai-compatible",
+        }
+    return payload
 
 
 def minimal_roadmap_pack(*, ready: bool = True, issues: int = 2) -> dict:
@@ -83,9 +92,25 @@ def test_build_launch_pack_creates_release_notes_and_starter_issues(tmp_path: Pa
     assert packet["validation"]["ready_for_public_launch"] is True
     assert packet["summary"]["starter_issue_count"] == 2
     assert packet["release_notes"]["title"] == "AI Infra Handbook v0.1.0-learning-site"
+    assert packet["starter_issues"][0]["difficulty"] == "beginner"
     assert packet["starter_issues"][1]["labels"] == ["documentation", "enhancement", "question"]
-    assert "AI Infra Launch Pack" in render_markdown(packet)
-    assert "[Docs] Add FAQ entries" in render_markdown(packet)
+    markdown = render_markdown(packet)
+    assert "AI Infra Launch Pack" in markdown
+    assert "[Docs] Add FAQ entries" in markdown
+    assert "Difficulty: `beginner`" in markdown
+
+
+def test_build_launch_pack_includes_openai_compatible_verification_when_evidence_exists(tmp_path: Path) -> None:
+    release = tmp_path / "release.json"
+    roadmap = tmp_path / "roadmap.json"
+    write_json(release, minimal_release_brief(openai_compatible=True))
+    write_json(roadmap, minimal_roadmap_pack())
+
+    packet = build_launch_pack(release, roadmap, strict=True)
+
+    assert "PYTHON=.venv/bin/python make openai-compatible-smoke" in packet["release_notes"]["verification"]
+    assert any("OpenAI-compatible adapter" in item for item in packet["release_notes"]["highlights"])
+    assert "PYTHON=.venv/bin/python make openai-compatible-smoke" in packet["recommended_commands"]
 
 
 def test_strict_mode_rejects_unready_release_brief(tmp_path: Path) -> None:
@@ -154,3 +179,22 @@ def test_write_outputs_persists_launch_pack(tmp_path: Path) -> None:
 
     assert json.loads(json_target.read_text())["summary"]["launch_readiness"] == "ready"
     assert markdown_target.read_text().startswith("# AI Infra Launch Pack")
+    issue_files = sorted((tmp_path / "github-issues").glob("*.md"))
+    assert len(issue_files) == 2
+    assert issue_files[0].read_text().startswith("# [Docs] Add FAQ entries from assessment weak spots")
+
+
+def test_render_issue_markdown_contains_copyable_github_issue_sections(tmp_path: Path) -> None:
+    release = tmp_path / "release.json"
+    roadmap = tmp_path / "roadmap.json"
+    write_json(release, minimal_release_brief())
+    write_json(roadmap, minimal_roadmap_pack())
+    packet = build_launch_pack(release, roadmap, strict=True)
+
+    markdown = render_issue_markdown(packet["starter_issues"][0])
+
+    assert "## Background" in markdown
+    assert "## Files To Change" in markdown
+    assert "## Acceptance Criteria" in markdown
+    assert "## Verification" in markdown
+    assert "`PYTHON=.venv/bin/python make docs-quality`" in markdown

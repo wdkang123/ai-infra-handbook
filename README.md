@@ -6,138 +6,72 @@
 
 ![AI Infra Handbook social preview](./docs/public/og-image.png)
 
-> 一套能边学边跑的 AI 基础设施学习手册：从 LLM 请求链路、推理服务、AI Gateway、评测观测到微调资产化，用文档站、可运行代码、hands-on labs 和证据包把学习过程连起来。
+> 面向后端、平台和 AI 应用开发者的可运行 AI Infra 工程学习项目：用四个本地模块跑通一次 LLM 请求、网关治理、评测建议、训练资产 lineage 和 evidence packet。
 
-**English summary:** AI Infra Handbook is a public learning handbook for backend, platform, and AI application developers. It is not a production platform. The project combines structured docs, four runnable learning services, hands-on labs, request evidence, eval reports, training manifests, and a migration roadmap toward vLLM, SGLang, OpenTelemetry GenAI, Prometheus metrics, and eval release gates.
-
-这个仓库现在的主目标，不是做一个花哨产品，而是把 AI Infra 的学习内容、可运行脚手架和最小联调链路收成一套能边学边跑的手册。
-
-当前定位：
-
-- 学习项目，不是生产平台
-- 文档站 + 可运行代码 + hands-on labs
-- 面向公开分享、学习小组和 GitHub 贡献
-- MIT License，欢迎基于学习和教学目的复用
-
-你可以把它理解成三条并行主线：
-
-1. 文档线：沉淀结构化学习手册
-2. 项目线：同步维护 `inference-service`、`ai-gateway`、`eval-module`、`finetune-demo`
-3. 实战线：用 hands-on labs 把概念、代码、命令、产物和验收串起来
+**English summary:** AI Infra Handbook is a runnable learning project for backend, platform, and AI application developers. It explains the minimum AI infrastructure path with local services, request evidence, eval reports, training manifests, and migration notes. It is not a production platform.
 
 ## 适合谁
 
-- 想系统理解 AI Infra，而不是只零散看模型 API 的学习者
-- 想把 inference serving、gateway、evaluation、finetuning 串成工程闭环的开发者
-- 想组织学习小组、公开分享或带练 AI Infra 主题的讲师/维护者
-- 想从学习型 mock 系统逐步迁移到真实 serving、评测和训练栈的工程实践者
+- 想从“会调模型 API”进阶到理解 serving、gateway、evaluation、finetune asset 和 observability 的开发者。
+- 想在本地看到 request id、events、metrics、eval report、manifest 和 evidence packet 如何串起来的人。
+- 想把学习过程公开分享，或者给这个仓库提第一个 PR 的读者。
 
-## 项目地图
+不适合：想直接拿来承载生产流量、接真实用户数据或替代生产网关的人。这个仓库保留学习型 mock 默认路径，真实 backend 只是可选进阶路径。
+
+## 15 分钟能跑出什么
+
+一次 Quickstart 会跑通四件事：
+
+- `inference-service`：OpenAI-compatible 风格的 chat completion / streaming / metrics / events。
+- `ai-gateway`：鉴权、模型路由、限流、fallback、request id、upstream health。
+- `eval-module`：生成 eval report、sample analysis 和 release recommendation。
+- `finetune-demo`：生成 toy dataset registry、run manifest、export manifest 和 lineage 证据。
+
+跑完后你会得到 `.tmp/smoke/` 下的运行证据，以及 `.tmp/evidence/evidence_packet.md` 汇总复盘材料。
+
+## 最小系统图
 
 ```mermaid
 flowchart LR
-  A["学习路线<br/>概念、术语、课程大纲"] --> B["可运行项目<br/>serving / gateway / eval / finetune"]
-  B --> C["深度实战<br/>labs、案例复盘、输出证据"]
-  C --> D["公开分享<br/>自测、共学包、路线图、发布检查"]
-  D --> E["生产迁移<br/>替换真实后端、平台策略、评测和训练执行"]
-```
-
-```mermaid
-flowchart TB
-  Client["Client / Learner"] --> Gateway["ai-gateway<br/>auth / routing / fallback / events"]
-  Gateway --> Serving["inference-service<br/>chat completions / streaming / metrics"]
-  Gateway --> Eval["eval-module<br/>run / compare / leaderboard"]
-  Eval --> Evidence["evidence packet<br/>reports / summaries / release brief"]
-  Finetune["finetune-demo<br/>dataset registry / run history / exports"] --> Eval
+  Client["curl / SDK"] --> Gateway["ai-gateway<br/>auth / routing / request id"]
+  Gateway --> Serving["inference-service<br/>chat completion / stream"]
+  Gateway --> Events["events + metrics"]
+  Serving --> Events
+  Serving --> Eval["eval-module<br/>report / recommendation"]
+  Finetune["finetune-demo<br/>manifest / lineage"] --> Eval
+  Events --> Evidence["evidence packet"]
+  Eval --> Evidence
   Finetune --> Evidence
-  Serving --> Evidence
 ```
 
-## 现在最推荐怎么开始
+## Quickstart
 
-如果你准备跟着文档一步步学，最推荐顺序是：
-
-1. [15 分钟 Quickstart](./docs/quickstart/15-minute-demo.md)
-2. [从 0 到 1 学习路径](./docs/00-overview/00-zero-to-one.md)
-3. [什么是 AI Infra](./docs/00-overview/01-what-is-ai-infra.md)
-4. [学习路线图](./docs/00-overview/02-learning-route.md)
-5. [课程大纲](./docs/00-overview/12-course-syllabus.md)
-6. [项目成熟度地图](./docs/00-overview/14-project-maturity-map.md)
-7. [两周学习计划](./docs/00-overview/15-two-week-learning-plan.md)
-8. [最小运行手册](./docs/00-overview/03-runbook.md)
-9. [第一次实操演练](./docs/00-overview/04-first-walkthrough.md)
-10. [第一次跑完之后学什么](./docs/00-overview/06-after-first-walkthrough.md)
-11. [深度实战总览](./docs/07-hands-on-labs/00-overview.md)
-12. [案例复盘总览](./docs/11-case-studies/00-overview.md)
-13. [示例输出与证据库](./docs/13-output-gallery/00-overview.md)
-14. [共学与公开分享套件](./docs/14-workshop-kit/00-overview.md)
-15. [生产迁移路线总览](./docs/12-production-migration/00-overview.md)
-16. [学习自测总览](./docs/10-assessments/00-overview.md)
-17. [参考资料总览](./docs/09-reference/00-overview.md)
-
-如果你更想直接按模块学，再看：
-
-- [项目学习总览](./docs/06-projects/00-projects-overview.md)
-- [AI Infra 入门](./docs/landing/ai-infra-intro.md)
-- [AI Gateway](./docs/landing/ai-gateway.md)
-- [LLM Observability](./docs/landing/llm-observability.md)
-- [LLM Evaluation](./docs/landing/llm-evaluation.md)
-- [Production Migration](./docs/landing/production-migration.md)
-- [文档与项目怎么联动](./docs/06-projects/05-docs-and-projects-map.md)
-- [面向分享的学习方式](./docs/00-overview/11-public-learning-guide.md)
-- [项目成熟度地图](./docs/00-overview/14-project-maturity-map.md)
-- [两周学习计划](./docs/00-overview/15-two-week-learning-plan.md)
-- [案例复盘总览](./docs/11-case-studies/00-overview.md)
-- [示例输出与证据库](./docs/13-output-gallery/00-overview.md)
-- [共学与公开分享套件](./docs/14-workshop-kit/00-overview.md)
-- [自动生成共学包](./docs/14-workshop-kit/07-generated-workshop-packet.md)
-- [生产迁移路线总览](./docs/12-production-migration/00-overview.md)
-- [自动生成路线图包](./docs/08-publication/05-generated-roadmap-pack.md)
-- [术语索引](./docs/00-overview/13-glossary.md)
-- [学习自测总览](./docs/10-assessments/00-overview.md)
-- [自动生成测评包](./docs/10-assessments/06-generated-assessment-pack.md)
-- [命令速查](./docs/09-reference/01-command-cheatsheet.md)
-- [API Surface 速查](./docs/09-reference/05-api-surface.md)
-- [CLI Surface 速查](./docs/09-reference/06-cli-surface.md)
-- [验证矩阵](./docs/09-reference/07-validation-matrix.md)
-- [课程目录生成器](./docs/09-reference/10-course-catalog.md)
-- [常见排障手册](./docs/09-reference/04-troubleshooting.md)
-
-如果你准备把它分享给别人，建议先完成：
-
-- [系统 Capstone 与验收 Rubric](./docs/07-hands-on-labs/05-capstone-review-rubric.md)
-- [公开发布验收 Lab](./docs/07-hands-on-labs/06-public-release-readiness-lab.md)
-- [共学与公开分享套件](./docs/14-workshop-kit/00-overview.md)
-- [自动生成共学包](./docs/14-workshop-kit/07-generated-workshop-packet.md)
-- [自动生成测评包](./docs/10-assessments/06-generated-assessment-pack.md)
-- [自动生成路线图包](./docs/08-publication/05-generated-roadmap-pack.md)
-- [自动生成首发运营包](./docs/08-publication/13-generated-launch-pack.md)
-- [公开发布总览](./docs/08-publication/00-overview.md)
-- [GitHub 仓库设置建议](./docs/08-publication/04-repository-settings.md)
-- [依赖维护与 Bot PR 处理](./docs/08-publication/07-dependency-maintenance.md)
-- [维护节奏与运营清单](./docs/08-publication/08-maintainer-rhythm.md)
-- [Issue 分类与标签策略](./docs/08-publication/09-issue-triage-and-labels.md)
-- [v0.1 首发发布手册](./docs/08-publication/10-v0-1-release-playbook.md)
-- [首批公开 Issues 草稿](./docs/08-publication/11-first-public-issues.md)
-- [v0.1 Release Notes 草稿](./docs/08-publication/12-v0-1-release-notes-draft.md)
-- [Starter Issues](./docs/08-publication/15-starter-issues.md)
-- [v0.1.0 Release Notes](./docs/08-publication/16-v0-1-release-notes.md)
-- [社区贡献路径](./docs/community/00-overview.md)
-- [First PR Playbook](./docs/community/01-first-pr-playbook.md)
-- [公开数据与证据规范](./docs/community/02-safe-data-and-evidence.md)
-- [维护者 Triage 节奏](./docs/community/03-triage-and-maintainer-rhythm.md)
-- [Publication Checklist](./PUBLICATION_CHECKLIST.md)
-
-## 15 分钟 Quickstart
-
-第一次 clone 后，推荐先跑：
+第一次 clone 后先跑这一条。它会安装依赖、启动本地 smoke、生成 evidence packet，并留下可继续手动请求的 inference / gateway 服务。
 
 ```bash
+python3 scripts/doctor.py
 python3 -m venv .venv
 PYTHON=.venv/bin/python make quickstart
 ```
 
-这会完成安装、跨服务 smoke、证据包生成，并启动本地 inference / gateway 服务。随后可以按 [15 分钟 Quickstart](./docs/quickstart/15-minute-demo.md) 手动发送请求、查看 request id、events、metrics，并生成 evidence packet。
+成功后重点看这些证据：
+
+| 证据 | 你能验证什么 |
+| --- | --- |
+| `x-request-id` | 一次请求是否能跨 gateway / inference 复盘 |
+| `/events/requests/{request_id}` | 鉴权、路由、upstream attempt、成功或失败时间线 |
+| `/metrics` | 请求数、失败数、fallback、token 计数是否变化 |
+| `.tmp/smoke/eval/compare.md` | eval 是否给出 pass / warn / block 建议 |
+| `.tmp/smoke/finetune/export_manifest.json` | 训练导出资产是否能追溯 lineage |
+| `.tmp/evidence/evidence_packet.md` | 公开复盘材料是否能被汇总 |
+
+下一步建议只看三页：
+
+1. [15 分钟 Quickstart](./docs/quickstart/15-minute-demo.md)：照着命令跑出第一批真实输出。
+2. [One Request Journey](./docs/00-overview/16-one-request-journey.md)：看一条请求如何穿过最小 AI Infra 系统。
+3. [示例输出与证据库](./docs/13-output-gallery/00-overview.md)：对照你本地生成的 evidence 判断是否跑对。
+
+更多学习路线、共学材料、贡献入口和生产迁移说明已经下沉到 [文档站](./docs/00-overview/02-learning-route.md)。
 
 ## 文档站
 
@@ -199,12 +133,18 @@ PYTHON=.venv/bin/python make security-check
 PYTHON=.venv/bin/python make public-check
 ```
 
-这会先跑 `security-check`，再跑 `infra-check`。
+这会先跑 `security-check` 和 `infra-check`，再检查构建产物里的 `sitemap.xml`、`llms.txt`、OG 图和核心页面 canonical / `og:url`。
 
 改到跨服务链路时，再跑：
 
 ```bash
 PYTHON=.venv/bin/python make infra-smoke
+```
+
+如果改到真实 backend adapter、vLLM / SGLang 迁移入口，或想在没有真实 key/GPU 的情况下验证 OpenAI-compatible 契约，再跑：
+
+```bash
+PYTHON=.venv/bin/python make openai-compatible-smoke
 ```
 
 如果你想把本轮 smoke 输出整理成可分享的复盘材料，再跑：
@@ -273,7 +213,17 @@ PYTHON=.venv/bin/python make launch-pack
 `scripts/build_workshop_packet.py` 会把课程目录和发布摘要合成 JSON / Markdown 共学包，方便讲师安排议程、拆分模块、布置学习者交付和收集复盘问题。
 `scripts/build_assessment_pack.py` 会把课程目录和共学包合成 JSON / Markdown 测评包，方便按模块生成题目、证据要求、rubric 和 Capstone 追问。
 `scripts/build_roadmap_pack.py` 会把发布摘要和测评包合成 JSON / Markdown 路线图包，方便整理首批 GitHub issue 种子、推荐 label、验收标准和验证命令。
-`scripts/build_launch_pack.py` 会把发布摘要和路线图包合成 JSON / Markdown 首发运营包，方便统一 release notes、starter issues、默认标签规范和发布后复盘清单。
+`scripts/build_launch_pack.py` 会把发布摘要和路线图包合成 JSON / Markdown 首发运营包，并生成 `.tmp/launch/github-issues/*.md` 单条 issue 草稿，方便统一 release notes、starter issues、默认标签规范和发布后复盘清单。
+
+## 核心学习入口
+
+README 第一屏只保留启动路径；完整学习入口放在这里，方便公开读者和贡献者按目标进入。
+
+- 新手路径：[从 0 到 1](./docs/00-overview/00-zero-to-one.md)、[学习路线图](./docs/00-overview/02-learning-route.md)、[课程大纲](./docs/00-overview/12-course-syllabus.md)、[项目成熟度地图](./docs/00-overview/14-project-maturity-map.md)、[两周学习计划](./docs/00-overview/15-two-week-learning-plan.md)
+- 可运行主线：[One Request Journey](./docs/00-overview/16-one-request-journey.md)、[深度实战](./docs/07-hands-on-labs/00-overview.md)、[公开发布验收 Lab](./docs/07-hands-on-labs/06-public-release-readiness-lab.md)、[案例复盘](./docs/11-case-studies/00-overview.md)
+- 验证与证据：[学习自测](./docs/10-assessments/00-overview.md)、[生成测评包](./docs/10-assessments/06-generated-assessment-pack.md)、[示例输出](./docs/13-output-gallery/00-overview.md)、[Evidence Packet](./docs/13-output-gallery/07-generated-evidence-packet.md)
+- 共学与发布：[共学套件](./docs/14-workshop-kit/00-overview.md)、[生成共学包](./docs/14-workshop-kit/07-generated-workshop-packet.md)、[生产迁移](./docs/12-production-migration/00-overview.md)、[路线图包](./docs/08-publication/05-generated-roadmap-pack.md)、[首发运营包](./docs/08-publication/13-generated-launch-pack.md)、[发布清单](./PUBLICATION_CHECKLIST.md)
+- 参考索引：[API Surface](./docs/09-reference/05-api-surface.md)、[CLI Surface](./docs/09-reference/06-cli-surface.md)、[验证矩阵](./docs/09-reference/07-validation-matrix.md)、[学习站清单](./docs/09-reference/08-learning-inventory.md)、[发布摘要](./docs/09-reference/09-release-brief.md)、[课程目录](./docs/09-reference/10-course-catalog.md)
 
 ## 深度实战
 
@@ -323,6 +273,7 @@ PYTHON=.venv/bin/python make launch-pack
 - [失败症状到证据地图](./docs/13-output-gallery/05-failure-evidence-map.md)
 - [公开演示脚本](./docs/13-output-gallery/06-public-demo-script.md)
 - [自动生成证据包](./docs/13-output-gallery/07-generated-evidence-packet.md)
+- [OpenAI-compatible Smoke 输出证据](./docs/13-output-gallery/08-openai-compatible-smoke-evidence.md)
 
 这些页面补上了公开学习站最容易缺的一层：不只告诉读者怎么跑，还告诉读者哪些输出能作为工程证据，并且可以用 `make infra-evidence` 自动生成一份复盘材料。
 

@@ -139,7 +139,7 @@ publication_flow
 
 - 从测评薄弱点补 FAQ
 - 给证据库补更多脱敏输出和字段解释
-- 增加 OpenAI-compatible serving 迁移指南
+- 基于现有 OpenAI-compatible smoke 增加 vLLM adapter follow-up lab
 - 增加最小 judge adapter 示例
 - 增加 finetune resume / checkpoint selection lab
 - 首发后刷新公开路线图

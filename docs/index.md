@@ -64,7 +64,7 @@ hero:
   <div class="home-section-head">
     <span class="eyebrow">Growth Path</span>
     <h2>先跑通，再学习，再贡献</h2>
-    <p>首页只保留最重要的三步；更细的路线、发布、社区和迁移内容下沉到独立页面。</p>
+    <p>首页只保留最重要的三步；更细的路线、发布、社区和迁移内容下沉到独立页面。这里不把项目包装成生产平台，核心判断是：读者能不能用本地命令复现一次请求、失败、评测和证据包。</p>
   </div>
   <div class="launch-grid">
     <a class="launch-card primary" href="/quickstart/15-minute-demo">
@@ -73,11 +73,11 @@ hero:
       <p>clone、install、make quickstart、发请求、查 request id、生成 evidence packet。</p>
       <span class="launch-meta">可运行 / 可验证 / 可复盘</span>
     </a>
-    <a class="launch-card" href="/landing/ai-infra-intro">
-      <span class="launch-kicker">learn</span>
-      <h3>按主题进入学习</h3>
-      <p>从 AI Infra 入门、Gateway、Observability、Evaluation 到 Production Migration。</p>
-      <span class="launch-meta">主题页 → 主线章节 → lab</span>
+    <a class="launch-card" href="/00-overview/16-one-request-journey">
+      <span class="launch-kicker">journey</span>
+      <h3>追一条请求看懂系统</h3>
+      <p>从 curl、gateway、inference、events、metrics 到 eval、manifest 和 evidence packet。</p>
+      <span class="launch-meta">request id → timeline → evidence</span>
     </a>
     <a class="launch-card" href="/community/00-overview">
       <span class="launch-kicker">contribute</span>
@@ -101,7 +101,7 @@ hero:
   </a>
   <a href="/12-production-migration/05-vllm-adapter-design">
     <span>Real Backend</span>
-    <strong>vLLM adapter、OTel、Prometheus、SGLang 迁移锚点</strong>
+    <strong>OpenAI-compatible、vLLM、OTel、Prometheus、SGLang 迁移锚点</strong>
   </a>
   <a href="/11-case-studies/06-failure-case-playbook">
     <span>Failure Cases</span>

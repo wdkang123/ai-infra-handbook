@@ -155,6 +155,7 @@ npm audit --omit=dev --audit-level=moderate
 - personal markers
 - risky file types
 - lint/tests/docs build
+- sitemap、llms.txt、OG 图和核心页面 canonical / og:url
 
 这对 GitHub 上传很关键。
 内容越丰富，越应该经常跑这类检查。

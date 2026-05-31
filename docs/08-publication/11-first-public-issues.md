@@ -162,36 +162,37 @@ Verification:
 - PYTHON=.venv/bin/python make docs-quality
 ```
 
-## Issue 5：增加 OpenAI-compatible Serving 迁移指南
+## Issue 5：增加 vLLM Adapter Follow-up Lab
 
 ```text
 Title:
-[Roadmap] Add a real OpenAI-compatible serving migration guide
+[Roadmap] Add a vLLM adapter follow-up lab
 
 Labels:
 enhancement, help wanted
 
 Learning value:
-Advanced learners need a clear bridge from the mock inference-service to a real OpenAI-compatible local serving backend.
+Advanced learners need a clear bridge from the existing fake OpenAI-compatible smoke path to an optional real vLLM endpoint.
 
 Scope:
-- Explain the migration path from learning service to real vLLM/SGLang-style OpenAI-compatible endpoint.
-- Keep the mock path as the default.
-- Document environment variables, health checks, request shape, and failure boundaries.
+- Build on the existing OpenAI-compatible Backend Lab instead of replacing it.
+- Explain vLLM prerequisites, model download cost, port selection, GPU/CPU limits, and expected startup time.
+- Ask readers to compare fake upstream and vLLM upstream with the same health, non-stream, stream, events, and metrics evidence.
 
 Suggested files:
-- docs/02-inference-serving/10-from-learning-service-to-real-serving-stack.md
+- docs/07-hands-on-labs/07-openai-compatible-backend-lab.md
+- docs/13-output-gallery/08-openai-compatible-smoke-evidence.md
+- docs/12-production-migration/05-vllm-adapter-design.md
 - docs/12-production-migration/01-serving-backend-migration.md
-- projects/inference-service/README.md
 
 Acceptance criteria:
-- The guide clearly separates learning mock path and real backend path.
-- It does not require readers to download large models just to follow the default tutorial.
-- It includes rollback guidance if the real backend is unavailable.
+- The default mock quickstart remains unchanged.
+- The vLLM path is clearly marked optional and advanced.
+- The lab explains how to reuse adapter smoke evidence to compare fake upstream and vLLM.
 
 Verification:
 - PYTHON=.venv/bin/python make docs-quality
-- PYTHON=.venv/bin/python make public-check
+- PYTHON=.venv/bin/python make openai-compatible-smoke
 ```
 
 ## Issue 6：增加最小 Judge Adapter 示例

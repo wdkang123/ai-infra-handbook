@@ -6,6 +6,8 @@
 
 > 把 smoke 过程中留下的 Serving、Gateway、Eval、Finetune 产物自动汇总成一份可以复盘和分享的 JSON / Markdown。
 
+如果你额外跑过 `make openai-compatible-smoke`，证据包还会附带 OpenAI-compatible adapter 的本地契约证据。
+
 ## 什么时候用它
 
 适合这些场景：
@@ -61,6 +63,8 @@ smoke 会在 `.tmp/smoke` 下生成服务快照、eval 产物、finetune 产物�
 PYTHON=.venv/bin/python make infra-evidence
 ```
 
+如果 `.tmp/openai-compatible-smoke/` 存在，这条命令会自动把 adapter smoke 证据加入 packet；如果不存在，默认 quickstart 证据不会因此失败。
+
 默认输出：
 
 ```text
@@ -73,6 +77,7 @@ PYTHON=.venv/bin/python make infra-evidence
 ```bash
 PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
   --smoke-dir .tmp/smoke \
+  --openai-smoke-dir .tmp/openai-compatible-smoke \
   --output .tmp/evidence/evidence_packet.json \
   --markdown-output .tmp/evidence/evidence_packet.md \
   --strict
@@ -80,7 +85,7 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 
 ## 证据包里有什么
 
-`evidence_packet.json` 会包含三大 section：
+`evidence_packet.json` 默认包含三大必选 section：
 
 | Section | 来源 | 说明 |
 | --- | --- | --- |
@@ -88,12 +93,19 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 | `eval` | `.tmp/smoke/eval` | baseline、sample summary、sample analysis、comparison、leaderboard、run/comparison index |
 | `finetune` | `.tmp/smoke/finetune` | run manifest、dataset summary、checkpoint index、export manifest、run/export index |
 
+如果已经跑过 OpenAI-compatible smoke，还会包含一个可选 section：
+
+| Section | 来源 | 说明 |
+| --- | --- | --- |
+| `openai_compatible` | `.tmp/openai-compatible-smoke` | fake upstream health、adapter health、non-stream、stream、events、metrics |
+
 顶层 summary 会给出：
 
 - 哪些 section 可用
 - 缺了多少证据文件
 - eval 的 release recommendation
 - finetune export status
+- OpenAI-compatible adapter 证据是否已采集
 
 ## 15 分钟读法
 
@@ -107,8 +119,9 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 6. 看 `eval.sample_analysis`，确认样本级风险。
 7. 看 `finetune.export.status` 和 `finetune.export.lineage`，确认训练产物来源。
 8. 最后打开 Markdown 摘要，看它是否足够贴进 PR 或学习复盘。
+9. 如果有 `openai_compatible` section，再确认 adapter 响应、events 和 metrics 是否一致。
 
-这 8 步能让你快速判断：这份 evidence packet 是可以用于公开复盘，还是只能作为本地调试材料。
+这几步能让你快速判断：这份 evidence packet 是可以用于公开复盘，还是只能作为本地调试材料。
 
 ## 关键字段怎么看
 
@@ -175,6 +188,30 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 - adapter 是否能追溯回 checkpoint、dataset 和训练参数
 
 如果 `export.status` 是 success，但 lineage 缺 dataset 或 checkpoint 信息，就不要把它当成完整训练证据。训练产物的价值不仅在于文件存在，还在于能追溯来源。
+
+### OpenAI-compatible Adapter
+
+这个 section 是可选的，只有 `.tmp/openai-compatible-smoke/` 存在时才会进入证据包。
+
+重点看：
+
+- `health.inference_engine`
+- `health.upstream_base_url_configured`
+- `requests.non_stream_status_code`
+- `requests.non_stream_request_id`
+- `requests.fake_upstream_marker_present`
+- `requests.stream_done_marker_present`
+- `events.non_stream_engines`
+- `metrics.inference_metric_names`
+
+它们能帮你确认：
+
+- inference-service 确实运行在 `openai-compatible` adapter 模式。
+- non-stream 响应来自 fake upstream，而不是默认 mock engine。
+- streaming 以 `[DONE]` 收尾。
+- request id、events 和 metrics 没有因为换 backend 而断。
+
+这里最容易误读的是 `fake_upstream_marker_present`。它证明的是“本地 adapter 契约跑通”，不是“真实模型质量或生产性能通过”。下一步要用同样的证据口径替换成 vLLM / SGLang。
 
 ## 完整度怎么判断
 
@@ -252,6 +289,16 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 ### Markdown 摘要太短
 
 Markdown 是索引摘要，不是完整文章。如果要公开分享，需要继续使用 [端到端复盘证据包](/13-output-gallery/04-end-to-end-review-packet) 把关键字段写成解释。
+
+### 为什么没有 openai_compatible section
+
+说明你还没有跑过：
+
+```bash
+PYTHON=.venv/bin/python make openai-compatible-smoke
+```
+
+这不影响默认 Quickstart。OpenAI-compatible smoke 是进阶迁移证据，不是新手路径的必选项。
 
 ## 它不能证明什么
 

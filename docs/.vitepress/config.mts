@@ -6,6 +6,20 @@ const siteTitle = "AI Infra Handbook";
 const siteDescription =
   "面向后端、平台和 AI 应用开发者的 AI Infra 工程学习手册，覆盖 Quickstart、推理服务、AI Gateway、评测观测、微调训练、证据包和真实迁移路线。";
 const socialImage = `${siteUrl}og-image.png`;
+const siteOrigin = new URL(siteUrl).origin;
+const siteBasePath = new URL(siteUrl).pathname.replace(/\/$/, "");
+
+function canonicalUrlForPath(relativePath: string): string {
+  if (relativePath === "index.md") {
+    return siteUrl;
+  }
+  return `${siteUrl}${relativePath.replace(/(^|\/)index\.md$/, "").replace(/\.md$/, "")}`;
+}
+
+function sitemapUrlForItem(url: string): string {
+  const cleanPath = url.replace(/^\//, "");
+  return cleanPath ? `${siteBasePath}/${cleanPath}` : `${siteBasePath}/`;
+}
 
 export default defineConfig({
   lang: "zh-CN",
@@ -26,7 +40,6 @@ export default defineConfig({
       },
     ],
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:url", content: siteUrl }],
     ["meta", { property: "og:image", content: socialImage }],
     ["meta", { property: "og:image:width", content: "1200" }],
     ["meta", { property: "og:image:height", content: "630" }],
@@ -37,7 +50,20 @@ export default defineConfig({
     ["meta", { name: "twitter:image", content: socialImage }],
   ],
   sitemap: {
-    hostname: siteUrl.replace(/\/$/, ""),
+    hostname: siteOrigin,
+    transformItems(items) {
+      return items.map((item) => ({
+        ...item,
+        url: sitemapUrlForItem(item.url),
+      }));
+    },
+  },
+  transformHead({ pageData }) {
+    const canonical = canonicalUrlForPath(pageData.relativePath);
+    return [
+      ["link", { rel: "canonical", href: canonical }],
+      ["meta", { property: "og:url", content: canonical }],
+    ];
   },
   themeConfig: {
     siteTitle: "AI Infra Handbook",
@@ -143,6 +169,7 @@ export default defineConfig({
           { text: "术语索引", link: "/00-overview/13-glossary" },
           { text: "项目成熟度地图", link: "/00-overview/14-project-maturity-map" },
           { text: "两周学习计划", link: "/00-overview/15-two-week-learning-plan" },
+          { text: "One Request Journey", link: "/00-overview/16-one-request-journey" },
         ],
       },
       {
@@ -250,6 +277,7 @@ export default defineConfig({
           { text: "Finetune 复现资产 Lab", link: "/07-hands-on-labs/04-finetune-reproducibility-lab" },
           { text: "系统 Capstone 与验收 Rubric", link: "/07-hands-on-labs/05-capstone-review-rubric" },
           { text: "公开发布验收 Lab", link: "/07-hands-on-labs/06-public-release-readiness-lab" },
+          { text: "OpenAI-compatible Backend Lab", link: "/07-hands-on-labs/07-openai-compatible-backend-lab" },
         ],
       },
       {
@@ -275,6 +303,7 @@ export default defineConfig({
           { text: "失败症状到证据地图", link: "/13-output-gallery/05-failure-evidence-map" },
           { text: "公开演示脚本", link: "/13-output-gallery/06-public-demo-script" },
           { text: "自动生成证据包", link: "/13-output-gallery/07-generated-evidence-packet" },
+          { text: "OpenAI-compatible Smoke 证据", link: "/13-output-gallery/08-openai-compatible-smoke-evidence" },
         ],
       },
       {
@@ -302,6 +331,7 @@ export default defineConfig({
           { text: "OpenTelemetry GenAI Tracing", link: "/12-production-migration/06-opentelemetry-genai-tracing" },
           { text: "Prometheus Metrics 对照表", link: "/12-production-migration/07-prometheus-metrics-map" },
           { text: "SGLang 迁移对比", link: "/12-production-migration/08-sglang-migration-notes" },
+          { text: "OpenAI-compatible Backend Adapter", link: "/12-production-migration/09-openai-compatible-backend-adapter" },
         ],
       },
       {

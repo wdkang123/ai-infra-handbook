@@ -26,6 +26,40 @@
 
 如果你只是跑后端链路，Node 不是必须；如果你要启动文档站，需要 Node 22。
 
+## 0.5 本地 Doctor 检查
+
+在创建 venv 前，可以先跑一次不依赖第三方包的本地检查：
+
+```bash
+python3 scripts/doctor.py
+```
+
+预期输出：
+
+```text
+AI Infra local doctor
+[PASS] python: Python 3.11.6
+[PASS] make: /usr/bin/make
+[PASS] curl: /usr/bin/curl
+[PASS] git: /usr/bin/git
+[PASS] node: v22.x.x
+[WARN] venv: Run `python3 -m venv .venv` before `make quickstart`
+[PASS] port:8000: available
+[PASS] port:8080: available
+Doctor completed. Warnings may still matter before Quickstart.
+```
+
+这个输出说明：本机具备跑通第一用户路径的基本工具，默认端口没有被占用。`venv` warning 在第一次运行时正常，下一步创建 `.venv` 后会消失。
+
+失败排查：
+
+| 现象 | 处理 |
+| --- | --- |
+| Python 版本低于 3.11 | 安装新版本 Python，或切到已有 3.11+ 解释器 |
+| `make` / `curl` / `git` missing | 先安装对应系统工具 |
+| Node 不是 22+ | 如果要构建文档站，先执行 `nvm use 22` |
+| `port:8000` 或 `port:8080` warning | 先停止占用服务，或后面使用自定义 `INFERENCE_PORT` / `GATEWAY_PORT` |
+
 ## 1. Clone 仓库
 
 命令：
@@ -119,9 +153,19 @@ PYTHON=.venv/bin/python make quickstart
 [PASS] IT-07 gateway metrics
 [PASS] IT-10b eval release recommendation
 [PASS] IT-13c finetune export lineage
+Evidence packet written to ./.tmp/evidence/evidence_packet.json
+Evidence packet markdown written to .tmp/evidence/evidence_packet.md
 Quickstart completed.
 Services are available at http://localhost:8000 and http://localhost:8080
+Smoke evidence: .tmp/smoke
+Evidence packet: ./.tmp/evidence/evidence_packet.json
 ```
+
+这个输出说明：
+
+- gateway 能看见 inference upstream，基本路由链路通了。
+- eval 和 finetune 不只是“有代码”，smoke 已经生成了 report、recommendation、manifest 和 lineage 证据。
+- `.tmp/smoke` 是本次端到端运行的原始证据目录，`.tmp/evidence` 是汇总后的复盘材料。
 
 失败排查：
 
@@ -159,6 +203,38 @@ x-cache: bypass
 {"id":"chatcmpl_...","object":"chat.completion",...}
 ```
 
+更完整的响应体形状类似：
+
+```json
+{
+  "id": "chatcmpl-mock-001",
+  "object": "chat.completion",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "[mock] inference-service received: 用一句话解释 AI Infra。"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 7,
+    "completion_tokens": 11,
+    "total_tokens": 18
+  }
+}
+```
+
+这个输出说明：
+
+- `x-request-id` 是后续查 events 的主键。
+- `x-upstream-model` 说明 gateway 实际选择了哪个 upstream。
+- `x-cache: bypass` 说明这次不是缓存命中，而是实际转发到了 upstream。
+- response body 的 `usage` 是学习型估算，但它保留了真实 OpenAI-compatible 迁移时需要的字段形状。
+
 失败排查：
 
 | 现象 | 处理 |
@@ -182,11 +258,23 @@ curl -s 'http://localhost:8080/events/requests/req_quickstart_manual_1'
 
 预期输出应包含：
 
-```text
-request_received
-upstream_attempt
-request_success
+```json
+{
+  "timeline": {
+    "request_id": "req_quickstart_manual_1",
+    "event_types": [
+      "request_received",
+      "upstream_attempt",
+      "request_success"
+    ],
+    "terminal_event_type": "request_success",
+    "requested_models": ["vllm-local"],
+    "upstream_models": ["vllm-local"]
+  }
+}
 ```
+
+这个输出说明：这条请求不是“接口刚好返回 200”，而是已经留下了可复盘时间线。如果 `terminal_event_type` 不是 `request_success`，就应该去 `/events/failures` 和 metrics 找失败聚集。
 
 查看 gateway 事件摘要：
 
@@ -216,6 +304,19 @@ vllm_prompt_tokens_total
 vllm_completion_tokens_total
 ```
 
+一次成功请求后，片段通常会像这样：
+
+```text
+ai_gateway_requests_total 1
+ai_gateway_upstream_requests_total 1
+ai_gateway_upstream_errors_total 0
+ai_gateway_fallback_attempts_total 0
+vllm_num_requests_total 1
+vllm_num_requests_successful_total 1
+```
+
+这个输出说明：gateway 视角和 inference 视角都看到了请求。events 用来解释单次请求发生了什么，metrics 用来判断同类现象是否开始聚集。
+
 失败排查：
 
 | 现象 | 处理 |
@@ -243,6 +344,27 @@ PYTHON=.venv/bin/python make infra-evidence
 .tmp/evidence/evidence_packet.md
 ```
 
+markdown 里应该能看到类似片段：
+
+```markdown
+## Serving Evidence
+
+- Inference health: healthy
+- Gateway health: healthy
+- Gateway request timeline: request_received -> upstream_attempt -> request_success
+
+## Eval Evidence
+
+- Recommendation: review
+- Compare report: .tmp/smoke/eval/compare.md
+
+## Finetune Evidence
+
+- Export manifest: .tmp/smoke/finetune/export_manifest.json
+```
+
+这个输出说明：evidence packet 不是新系统，它只是把本地 smoke 已经产出的证据集中到一个可分享文件里，方便你写 PR、issue、复盘或学习笔记。
+
 如果你想看 smoke 过程中自动生成的证据包，也可以打开：
 
 ```text
@@ -259,6 +381,16 @@ PYTHON=.venv/bin/python make infra-evidence
 | markdown 生成了但内容为空 | 检查 `.tmp/smoke/eval` 和 `.tmp/smoke/finetune` 是否存在 |
 
 对应代码入口：`scripts/build_evidence_packet.py`。
+
+## 最常见 5 个失败
+
+| 失败 | 常见现象 | 先查哪里 | 修复方式 |
+| --- | --- | --- | --- |
+| 端口占用 | `Address already in use` 或 health check 卡住 | `lsof -i :8000`、`lsof -i :8080` | `PYTHON=.venv/bin/python make all-stop`，或设置 `INFERENCE_PORT=8100 GATEWAY_PORT=8180` |
+| 依赖安装失败 | `ModuleNotFoundError`、`pip` 下载失败 | `.venv/bin/python -m pip --version` | 重新建 venv，再跑 `PYTHON=.venv/bin/python make infra-dev-install` |
+| 401 | HTTP status 是 `401` | 请求头是否带 `Authorization` | 使用 `Authorization: Bearer dev-gateway-key-1` |
+| unknown model | HTTP status 是 `404`，body 里有 `Model not found` | `/v1/models` | quickstart 走 gateway 时使用 `vllm-local`，直连 inference 时使用 `Qwen/Qwen2.5-0.5B-Instruct` |
+| upstream / gateway connection refused | curl 直接连接失败 | `/health`、`/tmp/ai-infra-*.log` | 先确认 `make quickstart` 仍在运行服务；必要时执行 `make all-serve` |
 
 下一步：
 

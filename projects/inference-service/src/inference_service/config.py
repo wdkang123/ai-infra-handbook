@@ -67,7 +67,25 @@ def load_config(config_path: str | None = None) -> InferenceServiceConfig:
     if config_file.exists():
         loaded = yaml.safe_load(config_file.read_text()) or {}
         data = _flatten_dict(loaded)
-    return InferenceServiceConfig(**data)
+    config = InferenceServiceConfig(**data)
+    apply_public_backend_env(config)
+    return config
+
+
+def apply_public_backend_env(config: InferenceServiceConfig) -> None:
+    """Support root-level learning env vars without replacing existing INFERENCE_* settings."""
+    backend = os.getenv("AI_INFRA_BACKEND")
+    model = os.getenv("MODEL")
+    base_url = os.getenv("OPENAI_COMPATIBLE_BASE_URL")
+    api_key = os.getenv("OPENAI_COMPATIBLE_API_KEY")
+    if backend:
+        config.engine.type = backend
+    if model:
+        config.engine.model_path = model
+    if base_url:
+        config.engine.base_url = base_url
+    if api_key:
+        config.engine.api_key = api_key
 
 
 @lru_cache

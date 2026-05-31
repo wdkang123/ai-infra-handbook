@@ -50,6 +50,12 @@
 
 带着这个预期学习，你会更容易理解为什么仓库里既有文档站，也有四个小项目，还有一组检查脚本、证据包和共学模板。
 
+### 维护者判断
+
+这个项目的第一轮路径故意不从 vLLM、SGLang 或真实 API key 开始。原因不是这些工具不重要，而是它们会把新手的注意力提前拉到环境、成本和硬件差异上。
+
+先用 mock 跑通一条请求，反而更接近真实工程训练：你要能说清楚 request id 从哪里来、events 为什么能复盘、metrics 能证明什么、eval report 不能证明什么、manifest 如何进入证据包。等这些问题能答出来，再接真实后端才不会只是“换了一个 URL”。
+
 ## 4. 第一轮只走主线
 
 第一轮学习按这个顺序走，不要中途跳去读所有参考页。
@@ -59,12 +65,13 @@
 | 0 | 建立系统地图 | [什么是 AI Infra](/00-overview/01-what-is-ai-infra) | 能说出四层分别负责什么 |
 | 1 | 确认本地环境 | [最小运行手册](/00-overview/03-runbook) | `infra-check` 能跑起来 |
 | 2 | 跑通第一次实操 | [第一次实操演练](/00-overview/04-first-walkthrough) | 四个项目都留下了可观察产物 |
-| 3 | 回头看代码入口 | [文档与代码怎么对应](/00-overview/05-docs-to-code-map) | 能找到每个项目入口文件 |
-| 4 | 做阶段自测 | [学习自测总览](/10-assessments/00-overview) | 能答出系统地图和 Serving/Gateway 基础题 |
-| 5 | 做一组 Lab | [深度实战总览](/07-hands-on-labs/00-overview) | 能按任务观察、修改、验证 |
-| 6 | 整理输出证据 | [示例输出与证据库](/13-output-gallery/00-overview) | 能解释 header、events、sample analysis 和 manifest |
-| 7 | 整理学习记录 | [学习者工作簿](/14-workshop-kit/02-learner-workbook) | 能把命令、证据和卡点写成复盘 |
-| 8 | 做最终复盘 | [系统 Capstone 与验收 Rubric](/07-hands-on-labs/05-capstone-review-rubric) | 能讲 5 分钟系统故事 |
+| 3 | 追踪一条请求 | [One Request Journey](/00-overview/16-one-request-journey) | 能从 curl 讲到 evidence packet |
+| 4 | 回头看代码入口 | [文档与代码怎么对应](/00-overview/05-docs-to-code-map) | 能找到每个项目入口文件 |
+| 5 | 做阶段自测 | [学习自测总览](/10-assessments/00-overview) | 能答出系统地图和 Serving/Gateway 基础题 |
+| 6 | 做一组 Lab | [深度实战总览](/07-hands-on-labs/00-overview) | 能按任务观察、修改、验证 |
+| 7 | 整理输出证据 | [示例输出与证据库](/13-output-gallery/00-overview) | 能解释 header、events、sample analysis 和 manifest |
+| 8 | 整理学习记录 | [学习者工作簿](/14-workshop-kit/02-learner-workbook) | 能把命令、证据和卡点写成复盘 |
+| 9 | 做最终复盘 | [系统 Capstone 与验收 Rubric](/07-hands-on-labs/05-capstone-review-rubric) | 能讲 5 分钟系统故事 |
 
 这张表看起来像路线图，但真正要养成的是一个循环：
 

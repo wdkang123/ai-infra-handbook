@@ -31,7 +31,9 @@ SECRET_CHECKS = [
     PatternCheck("AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     PatternCheck("GitHub token", re.compile(r"\b(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,})\b")),
     PatternCheck("GitLab token", re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b")),
-    PatternCheck("OpenAI-style long key", re.compile(r"\b(?:sk-proj-|sk-live-)[A-Za-z0-9_-]{20,}\b|\bsk-[A-Za-z0-9]{32,}\b")),
+    PatternCheck(
+        "OpenAI-style long key", re.compile(r"\b(?:sk-proj-|sk-live-)[A-Za-z0-9_-]{20,}\b|\bsk-[A-Za-z0-9]{32,}\b")
+    ),
     PatternCheck("Slack token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{20,}\b")),
     PatternCheck("Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
     PatternCheck("Google OAuth token", re.compile(r"\bya29\.[0-9A-Za-z_-]+\b")),
@@ -70,9 +72,7 @@ PRIVACY_CHECKS = [
     PatternCheck(
         "Personal email address",
         re.compile(
-            r"\b[A-Za-z0-9._%+-]+@(?:"
-            + "|".join(re.escape(domain) for domain in PERSONAL_EMAIL_DOMAINS)
-            + r")\b",
+            r"\b[A-Za-z0-9._%+-]+@(?:" + "|".join(re.escape(domain) for domain in PERSONAL_EMAIL_DOMAINS) + r")\b",
             re.IGNORECASE,
         ),
     ),
@@ -177,7 +177,12 @@ def risky_filename_issue(path: Path) -> Issue | None:
     if name.startswith(".env") and name != ".env.example":
         return Issue(rel, None, "Risky env file", "env files should stay local; commit .env.example only")
     if name in RISKY_FILENAMES or path.suffix.lower() in RISKY_SUFFIXES:
-        return Issue(rel, None, "Risky file type", "logs, credentials, archives, databases, and model weights are not public-safe")
+        return Issue(
+            rel,
+            None,
+            "Risky file type",
+            "logs, credentials, archives, databases, and model weights are not public-safe",
+        )
     return None
 
 

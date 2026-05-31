@@ -1,11 +1,11 @@
-.PHONY: help
-.PHONY: infra-install infra-dev-install infra-lint infra-format infra-test scripts-test security-check public-check infra-check infra-serve infra-smoke infra-evidence quickstart infra-release release-brief course-catalog workshop-packet assessment-pack roadmap-pack launch-pack infra-clean docs-build docs-quality docs-inventory
+.PHONY: help doctor
+.PHONY: infra-install infra-dev-install infra-lint infra-format infra-test scripts-test security-check public-site-check public-check infra-check infra-serve infra-smoke openai-compatible-smoke infra-evidence quickstart infra-release release-brief course-catalog workshop-packet assessment-pack roadmap-pack launch-pack infra-clean docs-build docs-quality docs-inventory
 .PHONY: \
 	inference-install inference-serve inference-health inference-test \
 	gateway-install gateway-serve gateway-health gateway-test \
 	eval-install eval-run-mmlu eval-run-gsm8k eval-compare eval-test \
 	finetune-install finetune-train finetune-save finetune-export finetune-test \
-	all-serve all-stop
+	all-serve all-stop inference-stop gateway-stop
 
 ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 MODEL ?= Qwen/Qwen2.5-0.5B-Instruct
@@ -14,6 +14,9 @@ PYTHON_FOR_SUBMAKE := $(if $(findstring /,$(PYTHON)),$(abspath $(PYTHON)),$(PYTH
 INFERENCE_PORT ?= 8000
 GATEWAY_PORT ?= 8080
 INFERENCE_BASE_URL ?= http://localhost:$(INFERENCE_PORT)/v1
+OPENAI_COMPATIBLE_SMOKE_INFERENCE_PORT ?= 18000
+OPENAI_COMPATIBLE_SMOKE_BACKEND_PORT ?= 18001
+OPENAI_COMPATIBLE_SMOKE_DIR ?= ./.tmp/openai-compatible-smoke
 EVAL_OUTPUT ?= ./results/mmlu_eval_result.json
 EVAL_BASELINE ?= $(EVAL_OUTPUT)
 EVAL_CANDIDATE ?= $(EVAL_OUTPUT)
@@ -22,6 +25,7 @@ FINETUNE_OUTPUT ?= ./outputs/demo-run
 FINETUNE_CHECKPOINT ?= $(FINETUNE_OUTPUT)/checkpoint-0001
 FINETUNE_EXPORT_OUTPUT ?= ./outputs/demo-export
 EVIDENCE_SMOKE_DIR ?= ./.tmp/smoke
+EVIDENCE_OPENAI_SMOKE_DIR ?= $(OPENAI_COMPATIBLE_SMOKE_DIR)
 EVIDENCE_OUTPUT ?= ./.tmp/evidence/evidence_packet.json
 EVIDENCE_MARKDOWN ?= ./.tmp/evidence/evidence_packet.md
 LEARNING_INVENTORY_OUTPUT ?= ./.tmp/docs-inventory/learning_inventory.json
@@ -49,12 +53,16 @@ LAUNCH_PACK_RELEASE ?= $(RELEASE_BRIEF_OUTPUT)
 LAUNCH_PACK_ROADMAP ?= $(ROADMAP_PACK_OUTPUT)
 LAUNCH_PACK_OUTPUT ?= ./.tmp/launch/launch_pack.json
 LAUNCH_PACK_MARKDOWN ?= ./.tmp/launch/launch_pack.md
+LAUNCH_PACK_GITHUB_ISSUES ?= ./.tmp/launch/github-issues
 
 help:
 	@grep -E '^[a-zA-Z_-]+:' Makefile | \
 		grep -v '.PHONY' | \
 		sed 's/:.*//' | \
 		sort | uniq
+
+doctor:
+	@python3 scripts/doctor.py
 
 infra-install: inference-install gateway-install eval-install finetune-install
 
@@ -97,7 +105,10 @@ scripts-test:
 security-check:
 	@$(PYTHON_FOR_SUBMAKE) scripts/security_scan.py
 
-public-check: security-check infra-check
+public-site-check:
+	@$(PYTHON_FOR_SUBMAKE) scripts/public_site_check.py
+
+public-check: security-check infra-check public-site-check
 
 infra-check: infra-lint infra-test docs-quality docs-build
 
@@ -111,9 +122,17 @@ infra-smoke:
 		exit 1; \
 	fi
 
+openai-compatible-smoke: infra-dev-install
+	@PYTHON=$(PYTHON_FOR_SUBMAKE) MODEL=$(MODEL) \
+		INFERENCE_PORT=$(OPENAI_COMPATIBLE_SMOKE_INFERENCE_PORT) \
+		FAKE_BACKEND_PORT=$(OPENAI_COMPATIBLE_SMOKE_BACKEND_PORT) \
+		TMP_DIR=$(OPENAI_COMPATIBLE_SMOKE_DIR) \
+		bash scripts/openai_compatible_smoke_test.sh
+
 infra-evidence:
 	@$(PYTHON_FOR_SUBMAKE) scripts/build_evidence_packet.py \
 		--smoke-dir $(EVIDENCE_SMOKE_DIR) \
+		--openai-smoke-dir $(EVIDENCE_OPENAI_SMOKE_DIR) \
 		--output $(EVIDENCE_OUTPUT) \
 		--markdown-output $(EVIDENCE_MARKDOWN)
 
@@ -166,9 +185,10 @@ launch-pack: release-brief roadmap-pack
 		--roadmap-pack $(LAUNCH_PACK_ROADMAP) \
 		--output $(LAUNCH_PACK_OUTPUT) \
 		--markdown-output $(LAUNCH_PACK_MARKDOWN) \
+		--github-issue-dir $(LAUNCH_PACK_GITHUB_ISSUES) \
 		--strict
 
-infra-release: infra-format docs-inventory course-catalog public-check infra-smoke infra-evidence release-brief workshop-packet assessment-pack roadmap-pack launch-pack
+infra-release: infra-format docs-inventory course-catalog public-check infra-smoke openai-compatible-smoke infra-evidence release-brief workshop-packet assessment-pack roadmap-pack launch-pack
 	@echo "Release checks completed. See $(LAUNCH_PACK_MARKDOWN)"
 
 infra-clean:
@@ -183,6 +203,9 @@ inference-install:
 inference-serve:
 	@cd projects/inference-service && nohup env PYTHON=$(PYTHON_FOR_SUBMAKE) MODEL=$(MODEL) PORT=$(INFERENCE_PORT) bash scripts/serve.sh >/tmp/ai-infra-inference.log 2>&1 &
 
+inference-stop:
+	@pkill -f "inference_service.main" 2>/dev/null || true
+
 inference-health:
 	@curl -s http://localhost:$(INFERENCE_PORT)/health | $(PYTHON) -m json.tool
 
@@ -194,6 +217,9 @@ gateway-install:
 
 gateway-serve:
 	@cd projects/ai-gateway && nohup env PYTHON=$(PYTHON_FOR_SUBMAKE) PORT=$(GATEWAY_PORT) bash scripts/serve.sh >/tmp/ai-infra-gateway.log 2>&1 &
+
+gateway-stop:
+	@pkill -f "ai_gateway.main" 2>/dev/null || true
 
 gateway-health:
 	@curl -s http://localhost:$(GATEWAY_PORT)/health | $(PYTHON) -m json.tool
@@ -237,5 +263,5 @@ all-serve: inference-serve
 	@$(MAKE) PYTHON=$(PYTHON_FOR_SUBMAKE) GATEWAY_PORT=$(GATEWAY_PORT) gateway-serve
 
 all-stop:
-	@pkill -f "inference_service.main" 2>/dev/null || true
-	@pkill -f "ai_gateway.main" 2>/dev/null || true
+	@$(MAKE) inference-stop
+	@$(MAKE) gateway-stop

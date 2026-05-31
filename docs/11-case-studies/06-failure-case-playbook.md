@@ -7,6 +7,202 @@
 
 失败案例不是为了证明项目不稳定，而是为了训练读者：AI Infra 里最有价值的能力，常常是把“看起来坏了”变成“知道坏在哪里、证据是什么、修完怎么验证”。
 
+## 本地可复现失败场景
+
+下面四个场景都可以在 `make quickstart` 服务运行时直接复现。它们比“阅读案例”更重要，因为你会看到 HTTP status、headers、body、events 和 metrics 如何共同解释失败。
+
+### 1. invalid api key -> 401
+
+触发：
+
+```bash
+curl -sD - -X POST http://localhost:8080/v1/chat/completions \
+  -H 'Authorization: Bearer wrong-key' \
+  -H 'X-Request-ID: req_fail_401' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"vllm-local","messages":[{"role":"user","content":"hello"}]}'
+```
+
+示例输出：
+
+```text
+HTTP/1.1 401 Unauthorized
+x-request-id: req_fail_401
+
+{"error":{"message":"Invalid API key","type":"authentication_error","code":"401"}}
+```
+
+查证据：
+
+```bash
+curl -s 'http://localhost:8080/events/requests/req_fail_401'
+curl -s http://localhost:8080/metrics
+```
+
+你应该看到 gateway 侧的鉴权失败事件，但 inference-service 不应该出现同一个 request id。这个差异很关键：401 是平台入口拒绝，不是模型服务坏了。
+
+复盘材料写法：
+
+```markdown
+- request id: `req_fail_401`
+- status: `401`
+- evidence: gateway rejected before upstream attempt
+- hardening: production should audit caller identity without logging raw token
+```
+
+生产加固：真实系统不会只靠一个共享 token。它会有 tenant、project、key rotation、审计日志和速率策略，同时避免把 token 原文写进 events。
+
+### 2. unknown model -> 404
+
+触发：
+
+```bash
+curl -sD - -X POST http://localhost:8080/v1/chat/completions \
+  -H 'Authorization: Bearer dev-gateway-key-1' \
+  -H 'X-Request-ID: req_fail_404' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"missing-model","messages":[{"role":"user","content":"hello"}]}'
+```
+
+示例输出：
+
+```text
+HTTP/1.1 404 Not Found
+x-request-id: req_fail_404
+
+{"error":{"message":"Model not found: missing-model","type":"invalid_request_error","code":"404"}}
+```
+
+查证据：
+
+```bash
+curl -s http://localhost:8080/v1/models
+curl -s 'http://localhost:8080/events/requests/req_fail_404'
+curl -s http://localhost:8080/metrics
+```
+
+这个失败说明外部模型名没有通过 gateway model mapping。它和 upstream down 不同：gateway 还没有尝试请求 inference-service。
+
+复盘材料写法：
+
+```markdown
+- request id: `req_fail_404`
+- status: `404`
+- evidence: model mapping rejected `missing-model`
+- fix: use `/v1/models` to confirm public model name
+```
+
+生产加固：生产 gateway 通常会把 public model name、internal target、tenant allowlist 和 deprecation policy 分开管理，避免用户看到内部模型路径。
+
+### 3. upstream down -> 502 或 fallback
+
+触发方式之一：先停掉 inference-service，再打 gateway。
+
+```bash
+PYTHON=.venv/bin/python make inference-stop
+curl -sD - -X POST http://localhost:8080/v1/chat/completions \
+  -H 'Authorization: Bearer dev-gateway-key-1' \
+  -H 'X-Request-ID: req_fail_upstream' \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"vllm-local","messages":[{"role":"user","content":"upstream down"}]}'
+```
+
+示例输出可能是 `502`：
+
+```text
+HTTP/1.1 502 Bad Gateway
+x-request-id: req_fail_upstream
+
+{"error":{"message":"Upstream request failed","type":"bad_gateway_error","code":"502"}}
+```
+
+如果 gateway 配置允许备用 upstream，也可能返回 `200`，但 header 里会有 fallback 证据：
+
+```text
+HTTP/1.1 200 OK
+x-request-id: req_fail_upstream
+x-fallback-used: true
+x-upstream-model: vllm-backup
+```
+
+查证据：
+
+```bash
+curl -s 'http://localhost:8080/events/requests/req_fail_upstream'
+curl -s 'http://localhost:8080/events/failures'
+curl -s http://localhost:8080/metrics
+```
+
+重点看 `upstream_attempt`、`upstream_error`、`fallback_used`、`ai_gateway_upstream_errors_total`、`ai_gateway_fallback_attempts_total`。如果你要继续跑后续实验，记得恢复服务：
+
+```bash
+PYTHON=.venv/bin/python make inference-serve
+```
+
+复盘材料写法：
+
+```markdown
+- request id: `req_fail_upstream`
+- status: `502` or `200 with x-fallback-used`
+- evidence: gateway timeline has upstream error
+- hardening: timeout taxonomy, fallback policy, upstream health probe, release warning
+```
+
+生产加固：不要把 fallback 成功当作主路径健康。生产系统应该把 fallback 写进 trace、metrics、release brief 和质量评估。
+
+### 4. eval regression -> release recommendation block / warn
+
+触发：
+
+```bash
+PYTHON=.venv/bin/python make infra-smoke
+cat .tmp/smoke/eval/compare.md
+cat .tmp/release/release_brief.md
+```
+
+示例输出：
+
+```text
+Release recommendation: review
+Reason: candidate changed eval settings
+```
+
+release brief 会把 recommendation 继续整理成公开发布 gate：
+
+```json
+{
+  "eval_release_gate": {
+    "status": "warn",
+    "reasons": ["eval recommendation is review"]
+  },
+  "public_release_gate": {
+    "status": "warn",
+    "reasons": ["eval release gate requires review"]
+  }
+}
+```
+
+查证据：
+
+```bash
+cat .tmp/smoke/eval/compare.json
+cat .tmp/smoke/eval/baseline/sample_analysis.json
+PYTHON=.venv/bin/python make release-brief
+```
+
+这个失败不一定是 HTTP 错误。它训练的是发布判断：即使服务能返回、metrics 正常，质量或可比性也可能让 release 进入 warn / block。
+
+复盘材料写法：
+
+```markdown
+- eval compare: `.tmp/smoke/eval/compare.md`
+- recommendation: `review` or `block`
+- release gate: `warn` or `block`
+- hardening: fixed eval settings, regression samples, release gate in CI
+```
+
+生产加固：生产系统应该把 eval regression gate 接到 release PR、模型 registry 和 rollout 策略。不要为了发布好看而手改 report。
+
 ## 案例一：Gateway upstream timeout
 
 ### 症状

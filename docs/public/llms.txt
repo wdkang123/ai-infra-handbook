@@ -10,12 +10,15 @@ Language: zh-CN with short English repository summary.
 
 - Home: https://wdkang123.github.io/ai-infra-handbook/
 - 15-minute Quickstart: https://wdkang123.github.io/ai-infra-handbook/quickstart/15-minute-demo
+- One Request Journey: https://wdkang123.github.io/ai-infra-handbook/00-overview/16-one-request-journey
 - Learning Route: https://wdkang123.github.io/ai-infra-handbook/00-overview/02-learning-route
 - AI Infra Intro: https://wdkang123.github.io/ai-infra-handbook/landing/ai-infra-intro
 - AI Gateway: https://wdkang123.github.io/ai-infra-handbook/landing/ai-gateway
 - LLM Observability: https://wdkang123.github.io/ai-infra-handbook/landing/llm-observability
 - LLM Evaluation: https://wdkang123.github.io/ai-infra-handbook/landing/llm-evaluation
 - Production Migration: https://wdkang123.github.io/ai-infra-handbook/landing/production-migration
+- OpenAI-compatible Backend Lab: https://wdkang123.github.io/ai-infra-handbook/07-hands-on-labs/07-openai-compatible-backend-lab
+- OpenAI-compatible Smoke Evidence: https://wdkang123.github.io/ai-infra-handbook/13-output-gallery/08-openai-compatible-smoke-evidence
 
 ## Runnable Learning Projects
 
@@ -42,12 +45,16 @@ Language: zh-CN with short English repository summary.
 - Safe Data and Evidence: https://wdkang123.github.io/ai-infra-handbook/community/02-safe-data-and-evidence
 - Maintainer Triage Rhythm: https://wdkang123.github.io/ai-infra-handbook/community/03-triage-and-maintainer-rhythm
 - Starter Issues: https://wdkang123.github.io/ai-infra-handbook/08-publication/15-starter-issues
+- Generated Launch Pack: https://wdkang123.github.io/ai-infra-handbook/08-publication/13-generated-launch-pack
 - v0.1.0 Release Notes: https://wdkang123.github.io/ai-infra-handbook/08-publication/16-v0-1-release-notes
 - Failure Case Playbook: https://wdkang123.github.io/ai-infra-handbook/11-case-studies/06-failure-case-playbook
 
 ## Production Migration Anchors
 
 - vLLM Adapter Design: https://wdkang123.github.io/ai-infra-handbook/12-production-migration/05-vllm-adapter-design
+- OpenAI-compatible Backend Lab: https://wdkang123.github.io/ai-infra-handbook/07-hands-on-labs/07-openai-compatible-backend-lab
+- OpenAI-compatible Smoke Evidence: https://wdkang123.github.io/ai-infra-handbook/13-output-gallery/08-openai-compatible-smoke-evidence
+- OpenAI-compatible Backend Adapter: https://wdkang123.github.io/ai-infra-handbook/12-production-migration/09-openai-compatible-backend-adapter
 - OpenTelemetry GenAI Tracing Design: https://wdkang123.github.io/ai-infra-handbook/12-production-migration/06-opentelemetry-genai-tracing
 - Prometheus Metrics Map: https://wdkang123.github.io/ai-infra-handbook/12-production-migration/07-prometheus-metrics-map
 - SGLang Migration Notes: https://wdkang123.github.io/ai-infra-handbook/12-production-migration/08-sglang-migration-notes

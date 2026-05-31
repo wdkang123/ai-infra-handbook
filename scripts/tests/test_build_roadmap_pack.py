@@ -62,6 +62,23 @@ def test_build_roadmap_pack_creates_issue_seeds(tmp_path: Path) -> None:
     assert "AI Infra Roadmap Pack" in render_markdown(packet)
 
 
+def test_roadmap_pack_tracks_vllm_followup_not_completed_openai_guide(tmp_path: Path) -> None:
+    release = tmp_path / "release.json"
+    assessment = tmp_path / "assessment.json"
+    write_json(release, minimal_release_brief())
+    write_json(assessment, minimal_assessment_pack())
+
+    packet = build_roadmap_pack(release, assessment, strict=True)
+    issue_by_id = {issue["id"]: issue for issue in packet["issue_seeds"]}
+
+    assert "launch-openai-compatible-serving-guide" not in issue_by_id
+    assert issue_by_id["launch-vllm-adapter-lab"]["title"] == "[Lab] Add a vLLM adapter follow-up lab"
+    assert (
+        "docs/13-output-gallery/08-openai-compatible-smoke-evidence.md"
+        in issue_by_id["launch-vllm-adapter-lab"]["suggested_files"]
+    )
+
+
 def test_strict_mode_rejects_unready_release_brief(tmp_path: Path) -> None:
     release = tmp_path / "release.json"
     assessment = tmp_path / "assessment.json"

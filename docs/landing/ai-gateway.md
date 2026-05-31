@@ -1,3 +1,8 @@
+---
+title: AI Gateway
+description: 通过 auth、routing、rate limit、fallback、cache、events 和 metrics 理解 AI Gateway 的平台边界，并用本地请求复盘成功与失败路径。
+---
+
 # AI Gateway
 
 > 本页解决：AI Gateway 为什么不是普通反向代理。
@@ -5,7 +10,15 @@
 > 关联代码：`projects/ai-gateway`、`projects/inference-service`。
 > 验证命令：`curl -s http://localhost:8080/metrics`。
 
+English summary: Learn how an AI Gateway turns raw model calls into governed, observable and debuggable platform traffic without hiding the inference backend contract.
+
 AI Gateway 是模型调用的策略边界。它不负责 GPU 推理，却负责让模型能力可控、可观测、可演进。
+
+## 设计取舍
+
+这个项目里的 gateway 没有做成“万能代理”。它只保留最能训练工程判断的几件事：鉴权、模型名映射、限流、fallback/cache、request id、events 和 metrics。
+
+这样设计的好处是读者能看清平台层边界；代价是它不会覆盖多租户计费、复杂配额、灰度实验、审计留存和跨区域调度。生产系统会把这些能力拆进控制面、数据面和策略服务，而不是全部塞进一个 FastAPI demo。
 
 ## Gateway 负责什么
 

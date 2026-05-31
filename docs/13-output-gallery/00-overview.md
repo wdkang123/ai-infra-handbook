@@ -96,6 +96,7 @@ AI Infra 学习很容易卡在两个极端：
 | 失败时按症状找证据 | [失败症状到证据地图](/13-output-gallery/05-failure-evidence-map) |
 | 如何做公开演示 | [公开演示脚本](/13-output-gallery/06-public-demo-script) |
 | 如何从 smoke 产物自动汇总证据 | [自动生成证据包](/13-output-gallery/07-generated-evidence-packet) |
+| 如何证明 OpenAI-compatible adapter 契约成立 | [OpenAI-compatible Smoke 输出证据](/13-output-gallery/08-openai-compatible-smoke-evidence) |
 
 ## 证据应该怎么命名
 
@@ -287,3 +288,4 @@ Manifest 的价值是 lineage 和复现，不只是列出路径。
 2. [Eval 报告证据](/13-output-gallery/02-eval-report-evidence)
 3. [Finetune 产物证据](/13-output-gallery/03-finetune-artifact-evidence)
 4. [自动生成证据包](/13-output-gallery/07-generated-evidence-packet)
+5. [OpenAI-compatible Smoke 输出证据](/13-output-gallery/08-openai-compatible-smoke-evidence)

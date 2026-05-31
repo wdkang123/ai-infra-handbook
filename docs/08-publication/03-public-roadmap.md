@@ -212,7 +212,7 @@ PYTHON=.venv/bin/python make launch-pack
 
 适合拆成 issue 的例子：
 
-- 增加 OpenAI-compatible vLLM 接入说明
+- 在现有 OpenAI-compatible smoke 基础上增加 vLLM adapter follow-up lab
 - 增加 SGLang adapter 迁移边界文档
 - 增加真实 judge adapter 的最小接口说明
 - 增加真实训练前置条件和失败排查清单

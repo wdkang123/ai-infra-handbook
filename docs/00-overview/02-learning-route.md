@@ -16,6 +16,12 @@
 2. 第二层：再知道每一层如何通过接口、命令和产物被观察。
 3. 第三层：最后知道一次变更如何被验证、复盘和公开分享。
 
+## 路线设计取舍
+
+这条路线没有按“工具热度”排序。它先让你跑通请求链路，再进入评测、训练和迁移，是因为真实 AI Infra 的风险通常不是某个工具不会用，而是链路断了以后没人能解释。
+
+如果你只想快速浏览，可以先读 [One Request Journey](/00-overview/16-one-request-journey)。如果你要带别人学习，建议把每个阶段都绑定到一份证据：一条 request id、一段 events、一组 metrics、一份 eval report、一份 manifest 或一份 evidence packet。
+
 ## 2. 推荐顺序
 
 建议按下面顺序推进：
@@ -33,6 +39,7 @@
 
 - 新手入口：[从 0 到 1 学习路径](/00-overview/00-zero-to-one)
 - 总论：[什么是 AI Infra](/00-overview/01-what-is-ai-infra)
+- 单次请求主线：[One Request Journey](/00-overview/16-one-request-journey)
 - 推理服务：[inference-service](/06-projects/01-inference-service)
 - 网关：[ai-gateway](/06-projects/02-ai-gateway)
 - 评测：[eval-module](/06-projects/03-eval-module)

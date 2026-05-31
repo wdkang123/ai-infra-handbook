@@ -13,6 +13,7 @@ DEFAULT_RELEASE_BRIEF = ROOT_DIR / ".tmp" / "release" / "release_brief.json"
 DEFAULT_ROADMAP_PACK = ROOT_DIR / ".tmp" / "roadmap" / "roadmap_pack.json"
 DEFAULT_OUTPUT = ROOT_DIR / ".tmp" / "launch" / "launch_pack.json"
 DEFAULT_MARKDOWN_OUTPUT = ROOT_DIR / ".tmp" / "launch" / "launch_pack.md"
+DEFAULT_GITHUB_ISSUE_DIR = ROOT_DIR / ".tmp" / "launch" / "github-issues"
 
 DEFAULT_PUBLIC_LABELS = {
     "bug",
@@ -63,7 +64,7 @@ def build_launch_pack(
     issue_seeds = roadmap_pack.get("issue_seeds") or []
     starter_issues = build_starter_issues(issue_seeds)
     release_notes = build_release_notes(release_brief, roadmap_pack)
-    commands = build_recommended_commands(roadmap_pack)
+    commands = build_recommended_commands(roadmap_pack, release_brief)
 
     return {
         "report_type": "ai_infra_launch_pack",
@@ -151,7 +152,10 @@ def validation_errors(validation: dict[str, Any]) -> list[str]:
         errors.append("roadmap pack is not ready")
     if validation["roadmap_pack_available"] and not validation["roadmap_ready_for_public_review"]:
         errors.append("roadmap pack is not ready for public review")
-    if validation["roadmap_pack_available"] and validation["reported_issue_seed_count"] != validation["issue_seed_count"]:
+    if (
+        validation["roadmap_pack_available"]
+        and validation["reported_issue_seed_count"] != validation["issue_seed_count"]
+    ):
         errors.append("roadmap pack issue seed count does not match issue_seeds")
     if validation["issue_seed_count"] <= 0:
         errors.append("roadmap pack has no issue seeds")
@@ -162,31 +166,40 @@ def build_release_notes(release_brief: dict[str, Any], roadmap_pack: dict[str, A
     docs_pages = get_nested(release_brief, ["summary", "docs_pages"], 0)
     course_tracks = get_nested(release_brief, ["summary", "course_tracks"], 0)
     issue_seed_count = len(roadmap_pack.get("issue_seeds") or [])
+    openai_evidence_available = has_openai_compatible_evidence(release_brief)
+    highlights = [
+        f"VitePress 学习站覆盖 `{docs_pages}` 个文档页和 `{course_tracks}` 条课程主线。",
+        "四个可运行学习项目：`inference-service`、`ai-gateway`、`eval-module`、`finetune-demo`。",
+        "深度实战、案例复盘、示例输出、学习自测和共学套件已经互相连通。",
+        "自动产物覆盖 learning inventory、course catalog、evidence packet、release brief、workshop packet、assessment pack、roadmap pack 和 launch pack。",
+        f"路线图包提供 `{issue_seed_count}` 条 issue 种子，可继续整理为首批 GitHub 协作任务。",
+    ]
+    verification = [
+        "nvm use",
+        "PYTHON=.venv/bin/python make public-check",
+        "PYTHON=.venv/bin/python make infra-smoke",
+        "PYTHON=.venv/bin/python make infra-evidence",
+        "PYTHON=.venv/bin/python make release-brief",
+        "PYTHON=.venv/bin/python make workshop-packet",
+        "PYTHON=.venv/bin/python make assessment-pack",
+        "PYTHON=.venv/bin/python make roadmap-pack",
+        "PYTHON=.venv/bin/python make launch-pack",
+        "npm audit --omit=dev --audit-level=moderate",
+    ]
+    if openai_evidence_available:
+        highlights.insert(
+            4,
+            "OpenAI-compatible adapter 已有本地 fake upstream smoke，可用 health、non-stream、stream、events 和 metrics 证据复盘。",
+        )
+        verification.insert(4, "PYTHON=.venv/bin/python make openai-compatible-smoke")
     return {
         "title": "AI Infra Handbook v0.1.0-learning-site",
         "summary": (
             "这是一个学习型首发版本，用于系统学习 AI Infra 的主干工程路径；"
             "它把文档站、可运行脚手架、hands-on labs、证据包和公开协作材料收成同一套学习闭环。"
         ),
-        "highlights": [
-            f"VitePress 学习站覆盖 `{docs_pages}` 个文档页和 `{course_tracks}` 条课程主线。",
-            "四个可运行学习项目：`inference-service`、`ai-gateway`、`eval-module`、`finetune-demo`。",
-            "深度实战、案例复盘、示例输出、学习自测和共学套件已经互相连通。",
-            "自动产物覆盖 learning inventory、course catalog、evidence packet、release brief、workshop packet、assessment pack、roadmap pack 和 launch pack。",
-            f"路线图包提供 `{issue_seed_count}` 条 issue 种子，可继续整理为首批 GitHub 协作任务。",
-        ],
-        "verification": [
-            "nvm use",
-            "PYTHON=.venv/bin/python make public-check",
-            "PYTHON=.venv/bin/python make infra-smoke",
-            "PYTHON=.venv/bin/python make infra-evidence",
-            "PYTHON=.venv/bin/python make release-brief",
-            "PYTHON=.venv/bin/python make workshop-packet",
-            "PYTHON=.venv/bin/python make assessment-pack",
-            "PYTHON=.venv/bin/python make roadmap-pack",
-            "PYTHON=.venv/bin/python make launch-pack",
-            "npm audit --omit=dev --audit-level=moderate",
-        ],
+        "highlights": highlights,
+        "verification": verification,
         "boundaries": [
             "这是学习项目，不是生产平台。",
             "默认路径使用 mock / local scaffold，便于读者复现和拆解工程概念。",
@@ -198,13 +211,14 @@ def build_release_notes(release_brief: dict[str, Any], roadmap_pack: dict[str, A
 
 def build_starter_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     starter_issues: list[dict[str, Any]] = []
-    for issue in issue_seeds[:8]:
+    for issue in select_first_time_issues(issue_seeds):
         starter_issues.append(
             {
                 "id": issue.get("id"),
                 "title": issue.get("title"),
                 "priority": issue.get("priority", "P2"),
                 "labels": normalize_labels(issue.get("labels") or []),
+                "difficulty": estimate_issue_difficulty(issue),
                 "source_module": issue.get("source_module", "cross-cutting"),
                 "learning_value": issue.get("learning_value", ""),
                 "scope": issue.get("scope") or [],
@@ -214,6 +228,36 @@ def build_starter_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str, An
             }
         )
     return starter_issues
+
+
+def select_first_time_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def score(issue: dict[str, Any]) -> tuple[int, int]:
+        labels = set(issue.get("labels") or [])
+        priority = str(issue.get("priority", "P2"))
+        first_time_signal = 0
+        if "good first issue" in labels:
+            first_time_signal -= 4
+        if "documentation" in labels:
+            first_time_signal -= 2
+        if "question" in labels:
+            first_time_signal -= 1
+        if "enhancement" in labels:
+            first_time_signal += 1
+        priority_score = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}.get(priority, 4)
+        return (first_time_signal, priority_score)
+
+    return sorted(issue_seeds, key=score)[:8]
+
+
+def estimate_issue_difficulty(issue: dict[str, Any]) -> str:
+    labels = set(issue.get("labels") or [])
+    files = issue.get("suggested_files") or []
+    commands = issue.get("verification_commands") or []
+    if "good first issue" in labels and all("infra-smoke" not in command for command in commands):
+        return "beginner"
+    if any(str(path).startswith("projects/") for path in files):
+        return "intermediate"
+    return "beginner"
 
 
 def normalize_labels(labels: list[str]) -> list[str]:
@@ -239,17 +283,25 @@ def build_post_release_checklist() -> list[dict[str, str]]:
     ]
 
 
-def build_recommended_commands(roadmap_pack: dict[str, Any]) -> list[str]:
+def build_recommended_commands(roadmap_pack: dict[str, Any], release_brief: dict[str, Any] | None = None) -> list[str]:
     commands = [
         "PYTHON=.venv/bin/python make public-check",
         "PYTHON=.venv/bin/python make roadmap-pack",
         "PYTHON=.venv/bin/python make launch-pack",
         "npm audit --omit=dev --audit-level=moderate",
     ]
+    if release_brief and has_openai_compatible_evidence(release_brief):
+        commands.insert(1, "PYTHON=.venv/bin/python make openai-compatible-smoke")
     for command in roadmap_pack.get("recommended_commands", []):
         if command not in commands:
             commands.append(command)
     return commands
+
+
+def has_openai_compatible_evidence(release_brief: dict[str, Any]) -> bool:
+    available_sections = set(get_nested(release_brief, ["runtime_evidence", "available_sections"], []) or [])
+    openai_status = get_nested(release_brief, ["runtime_evidence", "openai_compatible", "status"])
+    return "openai_compatible" in available_sections or openai_status == "available"
 
 
 def get_nested(payload: dict[str, Any], path: list[str], default: Any = None) -> Any:
@@ -272,14 +324,63 @@ def dedupe_keep_order(items: list[str]) -> list[str]:
     return deduped
 
 
-def write_outputs(packet: dict[str, Any], output: str | Path, markdown_output: str | Path) -> tuple[Path, Path]:
+def write_outputs(
+    packet: dict[str, Any],
+    output: str | Path,
+    markdown_output: str | Path,
+    issue_dir: str | Path | None = None,
+) -> tuple[Path, Path]:
     json_path = Path(output)
     markdown_path = Path(markdown_output)
     json_path.parent.mkdir(parents=True, exist_ok=True)
     markdown_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n")
     markdown_path.write_text(render_markdown(packet))
+    write_github_issue_markdown(packet, issue_dir or json_path.parent / "github-issues")
     return json_path, markdown_path
+
+
+def write_github_issue_markdown(packet: dict[str, Any], issue_dir: str | Path) -> list[Path]:
+    target_dir = Path(issue_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for index, issue in enumerate(packet["starter_issues"], start=1):
+        filename = f"{index:02d}-{slugify_issue_id(issue['id'] or issue['title'])}.md"
+        target = target_dir / filename
+        target.write_text(render_issue_markdown(issue))
+        written.append(target)
+    return written
+
+
+def slugify_issue_id(value: str) -> str:
+    slug = "".join(character.lower() if character.isalnum() else "-" for character in value)
+    return "-".join(part for part in slug.split("-") if part)[:80] or "issue"
+
+
+def render_issue_markdown(issue: dict[str, Any]) -> str:
+    lines = [
+        f"# {issue['title']}",
+        "",
+        f"- Recommended labels: `{', '.join(issue['labels'])}`",
+        f"- Difficulty: `{issue['difficulty']}`",
+        f"- Source module: `{issue['source_module']}`",
+        "",
+        "## Background",
+        "",
+        issue["learning_value"] or "This issue should make the first learning path easier to run or understand.",
+        "",
+        "## Files To Change",
+        "",
+    ]
+    lines.extend(f"- `{item}`" for item in issue["suggested_files"])
+    lines.extend(["", "## Scope", ""])
+    lines.extend(f"- {item}" for item in issue["scope"])
+    lines.extend(["", "## Acceptance Criteria", ""])
+    lines.extend(f"- {item}" for item in issue["acceptance_criteria"])
+    lines.extend(["", "## Verification", ""])
+    lines.extend(f"- `{item}`" for item in issue["verification_commands"])
+    lines.append("")
+    return "\n".join(lines)
 
 
 def render_markdown(packet: dict[str, Any]) -> str:
@@ -322,6 +423,7 @@ def render_markdown(packet: dict[str, Any]) -> str:
                 f"- ID: `{issue['id']}`",
                 f"- Priority: `{issue['priority']}`",
                 f"- Labels: `{', '.join(issue['labels'])}`",
+                f"- Difficulty: `{issue['difficulty']}`",
                 f"- Source module: `{issue['source_module']}`",
                 f"- Learning value: {issue['learning_value']}",
                 "",
@@ -355,6 +457,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--roadmap-pack", type=Path, default=DEFAULT_ROADMAP_PACK)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--markdown-output", type=Path, default=DEFAULT_MARKDOWN_OUTPUT)
+    parser.add_argument("--github-issue-dir", type=Path, default=DEFAULT_GITHUB_ISSUE_DIR)
     parser.add_argument("--strict", action="store_true")
     return parser.parse_args()
 
@@ -362,9 +465,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     packet = build_launch_pack(args.release_brief, args.roadmap_pack, strict=args.strict)
-    json_target, markdown_target = write_outputs(packet, args.output, args.markdown_output)
+    json_target, markdown_target = write_outputs(packet, args.output, args.markdown_output, args.github_issue_dir)
     print(f"Launch pack written to {json_target}")
     print(f"Launch pack markdown written to {markdown_target}")
+    print(f"GitHub issue markdown written to {args.github_issue_dir}")
     print(f"Launch readiness: {packet['summary']['launch_readiness']}")
     return 0
 

@@ -247,7 +247,7 @@ PYTHON=.venv/bin/python make infra-release
 用途：
 
 - 运行格式化、学习站清单、课程目录、全量检查、smoke、证据包、发布摘要、共学包、测评包、路线图包和首发运营包
-- 其中 `public-check` 会覆盖安全、个人信息、lint、测试、文档质量和文档站构建
+- 其中 `public-check` 会覆盖安全、个人信息、lint、测试、文档质量、文档站构建和公开站点 metadata 检查
 - 适合公开发布前最后一轮，不适合每次小改都跑
 
 ### 构建文档站

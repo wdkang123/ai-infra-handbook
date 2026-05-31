@@ -41,6 +41,7 @@ docs inventory -> course catalog -> evidence packet -> release brief -> assessme
 nvm use
 PYTHON=.venv/bin/python make public-check
 PYTHON=.venv/bin/python make infra-smoke
+PYTHON=.venv/bin/python make openai-compatible-smoke
 PYTHON=.venv/bin/python make infra-evidence
 PYTHON=.venv/bin/python make release-brief
 PYTHON=.venv/bin/python make assessment-pack
@@ -59,8 +60,10 @@ PYTHON=.venv/bin/python make launch-pack
 
 - `.tmp/launch/launch_pack.json`
 - `.tmp/launch/launch_pack.md`
+- `.tmp/launch/github-issues/*.md`
 
-这两个文件位于临时目录，默认不会进入公开提交。
+这些文件位于临时目录，默认不会进入公开提交。
+`github-issues/*.md` 是给维护者复制到 GitHub Issues 的单条 issue 草稿，每条都包含背景、建议文件、验收标准、验证命令、推荐 label 和难度。
 真正需要沉淀到仓库里的，是这页文档、发布手册、首批 issue 草稿和 release notes 草稿。
 
 ## 生成前人工确认
@@ -126,6 +129,7 @@ JSON 产物主要包含：
 | `recommended_commands` | 建议在公开发布前记录的验证命令 |
 
 Markdown 产物适合直接人工阅读和复核。
+单条 issue markdown 适合直接复制到 GitHub 新 issue，减少手工整理时漏掉验收命令或证据标准。
 如果你要创建 GitHub release，可以先打开 `.tmp/launch/launch_pack.md`，再把 `Release Notes Draft` 按实际验证结果删改后复制到 GitHub。
 
 ## Release notes 怎么改
@@ -206,10 +210,10 @@ Markdown 产物适合直接人工阅读和复核。
 推荐流程：
 
 1. 运行 `PYTHON=.venv/bin/python make launch-pack`。
-2. 打开 `.tmp/launch/launch_pack.md`。
+2. 打开 `.tmp/launch/launch_pack.md` 和 `.tmp/launch/github-issues/`。
 3. 先看 `Validation`，确认所有字段都为 ready。
 4. 从 `Release Notes Draft` 复制首版 release notes，并按当天实际验证结果删改。
-5. 从 `Starter Issues` 挑 3 到 6 条创建到 GitHub。
+5. 从 `Starter Issues` 或单条 issue markdown 挑 3 到 6 条创建到 GitHub。
 6. 保留 issue 中的 learning value、suggested files、acceptance criteria 和 verification commands。
 7. 发布后按 `Post-release Checklist` 做 2 小时、24 小时、7 天和 30 天复盘。
 

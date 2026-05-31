@@ -15,32 +15,42 @@ class MissingArtifactError(RuntimeError):
     """Raised when strict mode is enabled and required evidence is missing."""
 
 
-def build_evidence_packet(smoke_dir: str | Path, *, strict: bool = False) -> dict[str, Any]:
+def build_evidence_packet(
+    smoke_dir: str | Path,
+    *,
+    openai_smoke_dir: str | Path | None = None,
+    strict: bool = False,
+) -> dict[str, Any]:
     smoke_path = Path(smoke_dir)
+    openai_smoke_path = Path(openai_smoke_dir) if openai_smoke_dir else smoke_path.parent / "openai-compatible-smoke"
     missing: list[dict[str, str]] = []
     sections = {
         "serving_gateway": build_serving_gateway_section(smoke_path / "serving", missing),
         "eval": build_eval_section(smoke_path / "eval", missing),
         "finetune": build_finetune_section(smoke_path / "finetune", missing),
+        "openai_compatible": build_openai_compatible_section(openai_smoke_path, missing),
     }
     if strict and missing:
         missing_paths = ", ".join(item["path"] for item in missing)
         raise MissingArtifactError(f"Missing required evidence artifacts: {missing_paths}")
 
-    available_sections = [name for name, section in sections.items() if section["status"] == "available"]
+    collected_sections = [name for name, section in sections.items() if section["status"] != "not_collected"]
+    available_sections = [name for name in collected_sections if sections[name]["status"] == "available"]
     return {
         "report_type": "ai_infra_evidence_packet",
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "source": {
             "smoke_dir": str(smoke_path),
+            "openai_smoke_dir": str(openai_smoke_path),
         },
         "summary": {
-            "section_count": len(sections),
+            "section_count": len(collected_sections),
             "available_sections": available_sections,
             "available_section_count": len(available_sections),
             "missing_artifact_count": len(missing),
             "release_recommendation": sections["eval"].get("release_recommendation"),
             "finetune_export_status": sections["finetune"].get("export_status"),
+            "openai_compatible_status": sections["openai_compatible"].get("status"),
         },
         "sections": sections,
         "missing_artifacts": missing,
@@ -48,6 +58,7 @@ def build_evidence_packet(smoke_dir: str | Path, *, strict: bool = False) -> dic
             "Can a reader trace one request through gateway and inference evidence?",
             "Can a reader explain the eval release recommendation from the comparison report?",
             "Can a reader trace the finetune export back to dataset, run, and checkpoint?",
+            "If OpenAI-compatible smoke evidence exists, can a reader prove the adapter path without a real key?",
             "Which conclusions are supported by this evidence, and which still need production data?",
         ],
     }
@@ -117,6 +128,88 @@ def build_serving_gateway_section(serving_dir: Path, missing: list[dict[str, str
             "Health snapshots show whether gateway can see its inference upstream.",
             "Header and event snapshots should be paired by request id when explaining one request.",
             "Metrics prove counters are moving, not that latency or quality is production-ready.",
+        ],
+    }
+
+
+def build_openai_compatible_section(openai_dir: Path, missing: list[dict[str, str]]) -> dict[str, Any]:
+    files = {
+        "fake_backend_health": openai_dir / "fake_backend_health.json",
+        "inference_health": openai_dir / "inference_health.json",
+        "inference_models": openai_dir / "inference_models.json",
+        "non_stream_headers": openai_dir / "non_stream_headers.txt",
+        "non_stream_response": openai_dir / "non_stream_response.json",
+        "stream_response": openai_dir / "stream_response.sse",
+        "inference_metrics": openai_dir / "inference_metrics.prom",
+        "non_stream_events": openai_dir / "non_stream_events.json",
+        "stream_events": openai_dir / "stream_events.json",
+    }
+    if not openai_dir.exists():
+        return {
+            "status": "not_collected",
+            "files": file_manifest(files, openai_dir),
+            "health": {},
+            "models": {},
+            "requests": {},
+            "events": {},
+            "metrics": {},
+            "evidence_notes": [
+                "Run make openai-compatible-smoke before infra-evidence to include adapter smoke evidence.",
+                "This optional section is intentionally not required for the default quickstart evidence packet.",
+            ],
+        }
+
+    loaded = {
+        name: read_json_artifact(path, "openai_compatible", missing)
+        for name, path in files.items()
+        if path.suffix == ".json"
+    }
+    non_stream_headers = read_text_artifact(files["non_stream_headers"], "openai_compatible", missing) or ""
+    stream_response = read_text_artifact(files["stream_response"], "openai_compatible", missing) or ""
+    inference_metrics = read_text_artifact(files["inference_metrics"], "openai_compatible", missing) or ""
+    fake_backend_health = loaded.get("fake_backend_health") or {}
+    inference_health = loaded.get("inference_health") or {}
+    non_stream_response = loaded.get("non_stream_response") or {}
+    non_stream_timeline = (loaded.get("non_stream_events") or {}).get("timeline", {})
+    stream_timeline = (loaded.get("stream_events") or {}).get("timeline", {})
+
+    return {
+        "status": section_status(files.values()),
+        "files": file_manifest(files, openai_dir),
+        "health": {
+            "fake_backend_status": fake_backend_health.get("status"),
+            "inference_status": inference_health.get("status"),
+            "inference_engine": inference_health.get("engine"),
+            "model": inference_health.get("model"),
+            "upstream_base_url_configured": inference_health.get("upstream_base_url_configured"),
+            "api_key_configured": inference_health.get("api_key_configured"),
+        },
+        "models": {
+            "inference_model_ids": model_ids(loaded.get("inference_models") or {}),
+        },
+        "requests": {
+            "non_stream_status_code": http_status_code(non_stream_headers),
+            "non_stream_request_id": header_value(non_stream_headers, "x-request-id"),
+            "fake_upstream_marker_present": "[fake-openai]" in json.dumps(non_stream_response, ensure_ascii=False),
+            "usage_total_tokens": (non_stream_response.get("usage") or {}).get("total_tokens"),
+            "stream_done_marker_present": "data: [DONE]" in stream_response,
+            "stream_fake_upstream_marker_present": "[fake-openai]" in stream_response,
+        },
+        "events": {
+            "non_stream_request_id": non_stream_timeline.get("request_id"),
+            "stream_request_id": stream_timeline.get("request_id"),
+            "non_stream_engines": non_stream_timeline.get("engines", []),
+            "stream_engines": stream_timeline.get("engines", []),
+            "non_stream_terminal_event_type": non_stream_timeline.get("terminal_event_type"),
+            "stream_terminal_event_type": stream_timeline.get("terminal_event_type"),
+        },
+        "metrics": {
+            "inference_metric_names": prometheus_metric_names(inference_metrics),
+        },
+        "evidence_notes": [
+            "Health proves the inference service is running in OpenAI-compatible adapter mode.",
+            "The fake upstream marker proves the response did not come from the default mock engine.",
+            "Request ids, events, and metrics prove the adapter path still preserves observability evidence.",
         ],
     }
 
@@ -328,6 +421,23 @@ def first_item(items: Any) -> dict[str, Any] | None:
     return None
 
 
+def http_status_code(headers_text: str) -> int | None:
+    for line in headers_text.splitlines():
+        if line.lower().startswith("http/"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                return int(parts[1])
+    return None
+
+
+def header_value(headers_text: str, name: str) -> str | None:
+    prefix = f"{name.lower()}:"
+    for line in headers_text.splitlines():
+        if line.lower().startswith(prefix):
+            return line.split(":", 1)[1].strip()
+    return None
+
+
 def write_outputs(packet: dict[str, Any], output: Path, markdown_output: Path | None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n")
@@ -390,6 +500,26 @@ def render_markdown(packet: dict[str, Any]) -> str:
             f"- Export status: `{finetune['export']['status']}`",
             f"- Adapter sha256: `{finetune['export']['adapter_model_sha256']}`",
             "",
+        ]
+    )
+    openai = sections["openai_compatible"]
+    if openai["status"] != "not_collected":
+        lines.extend(
+            [
+                "## OpenAI-compatible Adapter",
+                "",
+                f"- Status: `{openai['status']}`",
+                f"- Inference engine: `{openai['health']['inference_engine']}`",
+                f"- Model: `{openai['health']['model']}`",
+                f"- Non-stream status: `{openai['requests']['non_stream_status_code']}`",
+                f"- Non-stream request id: `{openai['requests']['non_stream_request_id']}`",
+                f"- Fake upstream marker present: `{openai['requests']['fake_upstream_marker_present']}`",
+                f"- Stream done marker present: `{openai['requests']['stream_done_marker_present']}`",
+                "",
+            ]
+        )
+    lines.extend(
+        [
             "## Review Prompts",
             "",
         ]
@@ -406,6 +536,11 @@ def render_markdown(packet: dict[str, Any]) -> str:
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build an AI Infra evidence packet from smoke artifacts.")
     parser.add_argument("--smoke-dir", default=".tmp/smoke", help="Directory containing smoke-test artifacts.")
+    parser.add_argument(
+        "--openai-smoke-dir",
+        default=".tmp/openai-compatible-smoke",
+        help="Optional directory containing OpenAI-compatible adapter smoke artifacts.",
+    )
     parser.add_argument("--output", default=".tmp/evidence/evidence_packet.json", help="JSON output path.")
     parser.add_argument("--markdown-output", default=".tmp/evidence/evidence_packet.md", help="Markdown output path.")
     parser.add_argument("--strict", action="store_true", help="Fail when any required artifact is missing.")
@@ -415,7 +550,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
     try:
-        packet = build_evidence_packet(args.smoke_dir, strict=args.strict)
+        packet = build_evidence_packet(args.smoke_dir, openai_smoke_dir=args.openai_smoke_dir, strict=args.strict)
     except MissingArtifactError as exc:
         print(str(exc), file=sys.stderr)
         return 1

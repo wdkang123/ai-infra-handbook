@@ -243,6 +243,30 @@ Lab 名称：
 - public-check 覆盖了哪些风险。
 - 还有哪些页面需要继续深化。
 
+### Lab 7：OpenAI-compatible Backend
+
+入口：[OpenAI-compatible Backend Lab](/07-hands-on-labs/07-openai-compatible-backend-lab)
+
+你会在没有真实 API key、没有 GPU 的情况下，启动一个本地 fake OpenAI-compatible upstream，再把 `inference-service` 切到 adapter 模式：
+
+- fake upstream health
+- adapter health/config
+- non-streaming chat completion
+- streaming SSE
+- request id header
+- events timeline
+- Prometheus metrics
+- `.tmp/openai-compatible-smoke/` 证据文件
+
+适合在进入 vLLM / SGLang 迁移前完成。
+
+完成后你应该能说清：
+
+- 如何证明响应来自 OpenAI-compatible upstream，而不是默认 mock engine。
+- 为什么真实 backend 仍然不应该成为默认 quickstart。
+- adapter smoke 比直接接真实模型先解决了什么问题。
+- 后续把 fake upstream 换成 vLLM 时，哪些接口和指标必须保留。
+
 ### 配套：示例输出与证据库
 
 入口：[示例输出与证据库](/13-output-gallery/00-overview)
@@ -264,6 +288,7 @@ Lab 名称：
 | Finetune 复现资产 | 中等 | 追踪训练 lineage | 只看 checkpoint |
 | 系统 Capstone | 综合 | 把四层讲成一条故事 | 只讲概念，不展示证据 |
 | 公开发布验收 | 综合 | 从读者视角检查项目 | 只看本地能不能跑 |
+| OpenAI-compatible Backend | 进阶 | 验证真实 backend adapter 契约 | 只看响应 body，不看 events/metrics |
 
 如果你做某个 lab 时觉得困难，不一定说明你不适合继续学。更可能是前置检查点还没有站稳。回到 [学习检查点](/00-overview/09-learning-checkpoints) 找对应薄弱处，会比硬做下去更有效。
 
@@ -277,14 +302,16 @@ Lab 名称：
 4. Lab 4
 5. Lab 5
 6. Lab 6
-7. 示例输出与证据库
+7. Lab 7
+8. 示例输出与证据库
 
 如果你已经有后端经验，但 AI Infra 经验不多：
 
 1. Lab 2
 2. Lab 1
 3. Lab 3
-4. Lab 5
+4. Lab 7
+5. Lab 5
 
 如果你更关心模型迭代：
 
@@ -293,6 +320,7 @@ Lab 名称：
 3. Lab 1
 4. Lab 5
 5. Lab 6
+6. Lab 7
 
 ## 通用验收命令
 

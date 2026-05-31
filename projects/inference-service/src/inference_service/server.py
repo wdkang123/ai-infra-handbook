@@ -68,6 +68,8 @@ class HealthResponse(BaseModel):
     engine: str
     model: str
     gpu_available: bool
+    upstream_base_url_configured: bool = False
+    api_key_configured: bool = False
 
 
 class ChatMessage(BaseModel):
@@ -243,6 +245,8 @@ async def health() -> HealthResponse:
         engine=engine_name,
         model=cfg.engine.model_path,
         gpu_available=False,
+        upstream_base_url_configured=bool(cfg.engine.base_url),
+        api_key_configured=bool(cfg.engine.api_key),
     )
 
 

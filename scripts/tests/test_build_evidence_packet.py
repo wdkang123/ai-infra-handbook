@@ -153,18 +153,70 @@ def create_smoke_artifacts(root: Path) -> None:
     )
 
 
+def create_openai_compatible_artifacts(root: Path) -> None:
+    write_json(root / "fake_backend_health.json", {"status": "healthy", "service": "fake-openai-compatible"})
+    write_json(
+        root / "inference_health.json",
+        {
+            "status": "healthy",
+            "engine": "openai-compatible",
+            "model": "Qwen/Qwen2.5-0.5B-Instruct",
+            "upstream_base_url_configured": True,
+            "api_key_configured": True,
+        },
+    )
+    write_json(root / "inference_models.json", {"data": [{"id": "Qwen/Qwen2.5-0.5B-Instruct"}]})
+    write_text(root / "non_stream_headers.txt", "HTTP/1.1 200 OK\nx-request-id: req_openai_adapter_1\n")
+    write_json(
+        root / "non_stream_response.json",
+        {
+            "choices": [{"message": {"content": "[fake-openai] adapter smoke"}}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 7, "total_tokens": 10},
+        },
+    )
+    write_text(root / "stream_response.sse", 'data: {"delta":"[fake-openai] adapter stream"}\n\ndata: [DONE]\n')
+    write_text(root / "inference_metrics.prom", "vllm_num_requests_total 2\nvllm_completion_tokens_total 14\n")
+    write_json(
+        root / "non_stream_events.json",
+        {"timeline": {"request_id": "req_openai_adapter_1", "engines": ["openai-compatible"]}},
+    )
+    write_json(
+        root / "stream_events.json",
+        {"timeline": {"request_id": "req_openai_adapter_stream_1", "engines": ["openai-compatible"]}},
+    )
+
+
 def test_build_evidence_packet_summarizes_all_sections(tmp_path: Path) -> None:
     create_smoke_artifacts(tmp_path)
 
     packet = build_evidence_packet(tmp_path, strict=True)
 
     assert packet["report_type"] == "ai_infra_evidence_packet"
+    assert packet["summary"]["section_count"] == 3
     assert packet["summary"]["available_section_count"] == 3
     assert packet["summary"]["release_recommendation"] == "review"
     assert packet["sections"]["serving_gateway"]["models"]["gateway_model_ids"] == ["vllm-local"]
     assert packet["sections"]["eval"]["sample_summary"]["pass_rate"] == 0.5
     assert packet["sections"]["finetune"]["export"]["adapter_model_sha256"] == "adapter-sha"
     assert "AI Infra Evidence Packet" in render_markdown(packet)
+
+
+def test_build_evidence_packet_includes_optional_openai_compatible_section(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path / "smoke")
+    create_openai_compatible_artifacts(tmp_path / "openai-compatible-smoke")
+
+    packet = build_evidence_packet(
+        tmp_path / "smoke",
+        openai_smoke_dir=tmp_path / "openai-compatible-smoke",
+        strict=True,
+    )
+
+    assert packet["summary"]["available_section_count"] == 4
+    assert packet["summary"]["section_count"] == 4
+    assert packet["sections"]["openai_compatible"]["status"] == "available"
+    assert packet["sections"]["openai_compatible"]["health"]["inference_engine"] == "openai-compatible"
+    assert packet["sections"]["openai_compatible"]["requests"]["non_stream_request_id"] == "req_openai_adapter_1"
+    assert "OpenAI-compatible Adapter" in render_markdown(packet)
 
 
 def test_strict_mode_rejects_missing_artifacts(tmp_path: Path) -> None:

@@ -82,6 +82,20 @@ PYTHON=.venv/bin/python make infra-check
 - 根级 `Makefile`
 - 各项目 `pyproject.toml`
 
+## 1.5 `make doctor` 有 WARN 或 FAIL
+
+`doctor` 是 Quickstart 前的轻量预检。它不会安装依赖，也不会启动服务。
+
+| 状态 | 含义 | 处理 |
+| --- | --- | --- |
+| `FAIL python` | Python 版本低于 3.11 | 切换到 Python 3.11+ |
+| `FAIL make/curl/git` | 系统工具缺失 | 先安装对应命令 |
+| `WARN node` | Node 不存在或低于 22 | 只跑后端可先跳过；构建文档站前执行 `nvm use 22` |
+| `WARN venv` | `.venv` 还没创建 | 执行 `python3 -m venv .venv` |
+| `WARN port:8000/8080` | 默认端口已被占用 | 停止占用服务，或设置 `INFERENCE_PORT` / `GATEWAY_PORT` |
+
+如果只有 `WARN venv`，第一次 clone 时是正常的；创建 `.venv` 后再跑即可。
+
 ## 2. 文档站构建失败
 
 命令：
@@ -447,6 +461,7 @@ PYTHON=.venv/bin/python make infra-smoke
 | project tests | 某个项目行为退化 |
 | docs-quality | Markdown 链接、sidebar、首页入口问题 |
 | docs-build | VitePress 构建失败或 Node 环境问题 |
+| public-site-check | sitemap、llms.txt、OG 图或 canonical / og:url 缺失 |
 
 处理方式：
 

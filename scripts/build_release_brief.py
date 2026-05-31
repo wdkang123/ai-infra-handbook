@@ -241,6 +241,7 @@ def build_runtime_evidence_summary(evidence: dict[str, Any]) -> dict[str, Any]:
     serving = sections.get("serving_gateway") or {}
     eval_section = sections.get("eval") or {}
     finetune = sections.get("finetune") or {}
+    openai_compatible = sections.get("openai_compatible") or {}
     return {
         "available_sections": get_nested(evidence, ["summary", "available_sections"], []),
         "release_recommendation": get_nested(evidence, ["summary", "release_recommendation"]),
@@ -265,6 +266,16 @@ def build_runtime_evidence_summary(evidence: dict[str, Any]) -> dict[str, Any]:
             "dataset_id": get_nested(finetune, ["run", "dataset_id"]),
             "export_status": finetune.get("export_status"),
             "adapter_model_sha256": get_nested(finetune, ["export_index", "adapter_model_sha256"]),
+        },
+        "openai_compatible": {
+            "status": openai_compatible.get("status"),
+            "inference_engine": get_nested(openai_compatible, ["health", "inference_engine"]),
+            "non_stream_status_code": get_nested(openai_compatible, ["requests", "non_stream_status_code"]),
+            "fake_upstream_marker_present": get_nested(
+                openai_compatible,
+                ["requests", "fake_upstream_marker_present"],
+            ),
+            "stream_done_marker_present": get_nested(openai_compatible, ["requests", "stream_done_marker_present"]),
         },
     }
 
@@ -378,6 +389,20 @@ def render_markdown(brief: dict[str, Any]) -> str:
             f"- Finetune method: `{evidence['finetune']['method']}`",
             f"- Finetune dataset id: `{evidence['finetune']['dataset_id']}`",
             f"- Finetune export status: `{evidence['finetune']['export_status']}`",
+        ]
+    )
+    if evidence["openai_compatible"]["status"] and evidence["openai_compatible"]["status"] != "not_collected":
+        lines.extend(
+            [
+                f"- OpenAI-compatible adapter status: `{evidence['openai_compatible']['status']}`",
+                f"- OpenAI-compatible engine: `{evidence['openai_compatible']['inference_engine']}`",
+                f"- OpenAI-compatible non-stream status: `{evidence['openai_compatible']['non_stream_status_code']}`",
+                f"- OpenAI-compatible fake marker: `{evidence['openai_compatible']['fake_upstream_marker_present']}`",
+                f"- OpenAI-compatible stream done: `{evidence['openai_compatible']['stream_done_marker_present']}`",
+            ]
+        )
+    lines.extend(
+        [
             "",
             "## Recommended Commands",
             "",

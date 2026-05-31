@@ -60,6 +60,40 @@
 
 - [自动生成证据包](/13-output-gallery/07-generated-evidence-packet)
 
+## OpenAI-compatible Smoke 产物
+
+目录：
+
+```text
+.tmp/openai-compatible-smoke/
+```
+
+示例：
+
+```text
+.tmp/openai-compatible-smoke/
+  fake_backend_health.json
+  inference_health.json
+  inference_models.json
+  non_stream_headers.txt
+  non_stream_response.json
+  stream_response.sse
+  inference_metrics.prom
+  non_stream_events.json
+  stream_events.json
+```
+
+含义：
+
+- `make openai-compatible-smoke` 会启动本地 fake upstream 和 adapter 模式的 `inference-service`
+- 这些文件证明 OpenAI-compatible adapter 的 non-stream、stream、request id、events 和 metrics 契约仍然成立
+- 如果目录存在，`make infra-evidence` 会把它作为可选 `openai_compatible` section 纳入 `.tmp/evidence/evidence_packet.json`
+
+相关页面：
+
+- [OpenAI-compatible Backend Lab](/07-hands-on-labs/07-openai-compatible-backend-lab)
+- [OpenAI-compatible Smoke 输出证据](/13-output-gallery/08-openai-compatible-smoke-evidence)
+
 ## 学习站清单产物
 
 目录：

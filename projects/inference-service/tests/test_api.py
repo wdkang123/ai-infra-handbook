@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 import anyio
 import httpx
 import pytest
-from inference_service.config import InferenceServiceConfig
+from inference_service.config import InferenceServiceConfig, load_config
 from inference_service.engines import (
     EngineError,
     GenerationRequest,
@@ -209,6 +209,28 @@ def test_create_engine_builds_openai_compatible_engine() -> None:
     engine = create_engine(cfg)
     assert isinstance(engine, OpenAICompatibleEngine)
     assert engine.name == "openai-compatible"
+
+
+def test_load_config_supports_public_backend_env(monkeypatch, tmp_path) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        """
+engine:
+  type: mock
+  model_path: default-model
+""",
+    )
+    monkeypatch.setenv("AI_INFRA_BACKEND", "openai-compatible")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "http://upstream.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "test-upstream-key")
+    monkeypatch.setenv("MODEL", "real-backend-model")
+
+    cfg = load_config(str(config_file))
+
+    assert cfg.engine.type == "openai-compatible"
+    assert cfg.engine.base_url == "http://upstream.example/v1"
+    assert cfg.engine.api_key == "test-upstream-key"
+    assert cfg.engine.model_path == "real-backend-model"
 
 
 async def _fake_openai_handler(request: httpx.Request) -> httpx.Response:

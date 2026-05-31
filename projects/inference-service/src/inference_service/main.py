@@ -19,16 +19,18 @@ def entry() -> None:
 
 @app.command()
 def serve(
-    engine: str = typer.Option("mock", "--engine"),
-    model: str = typer.Option("Qwen/Qwen2.5-0.5B-Instruct", "--model"),
-    engine_base_url: str | None = typer.Option(None, "--engine-base-url"),
-    engine_api_key: str | None = typer.Option(None, "--engine-api-key"),
+    engine: str | None = typer.Option(None, "--engine", envvar="AI_INFRA_BACKEND"),
+    model: str | None = typer.Option(None, "--model", envvar="MODEL"),
+    engine_base_url: str | None = typer.Option(None, "--engine-base-url", envvar="OPENAI_COMPATIBLE_BASE_URL"),
+    engine_api_key: str | None = typer.Option(None, "--engine-api-key", envvar="OPENAI_COMPATIBLE_API_KEY"),
     port: int = typer.Option(8000, "--port"),
     host: str = typer.Option("0.0.0.0", "--host"),
 ) -> None:
     cfg = load_config()
-    cfg.engine.type = engine
-    cfg.engine.model_path = model
+    if engine is not None:
+        cfg.engine.type = engine
+    if model is not None:
+        cfg.engine.model_path = model
     if engine_base_url is not None:
         cfg.engine.base_url = engine_base_url
     if engine_api_key is not None:
@@ -39,8 +41,8 @@ def serve(
     set_engine(create_engine(cfg))
 
     console.print("[bold blue]Starting inference-service[/bold blue]")
-    console.print(f"  Engine: {engine}")
-    console.print(f"  Model:  {model}")
+    console.print(f"  Engine: {cfg.engine.type}")
+    console.print(f"  Model:  {cfg.engine.model_path}")
     if cfg.engine.base_url:
         console.print(f"  Upstream: {cfg.engine.base_url}")
     console.print(f"  Port:   {port}")
