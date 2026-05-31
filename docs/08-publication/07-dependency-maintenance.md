@@ -41,7 +41,7 @@ Dependabot 常见通知大致分三类：
 | --- | --- |
 | `.github/dependabot.yml` | 每周检查 npm、pip 和 GitHub Actions 依赖，按生态分组发 PR |
 | `.github/workflows/dependency-review.yml` | 依赖相关 PR 上运行 dependency review，发现中高风险依赖时阻断 |
-| `.github/workflows/ci.yml` | 跑代码、文档、smoke、证据包和生成器检查 |
+| `.github/workflows/ci.yml` | 跑代码、文档、默认 smoke、OpenAI-compatible adapter smoke、证据包和生成器检查 |
 | `.github/workflows/docs-pages.yml` | 构建并部署 GitHub Pages 文档站 |
 
 Dependabot 会把同一生态里的更新分组成较少的 PR，避免公开项目一上线就被很多小版本 PR 淹没。
@@ -68,7 +68,7 @@ nvm use 22
 npm audit --omit=dev --audit-level=moderate
 ```
 
-6. 如果改了 GitHub Actions，推送后确认对应 workflow 真的跑过并通过。
+6. 如果改了 GitHub Actions，推送后确认对应 workflow 真的跑过并通过；如果影响后端 adapter，还要确认 OpenAI-compatible smoke 没有被漏掉。
 7. 如果 PR 已关闭但建议合理，可以手动改 main，再用自己的提交合入。
 8. 合并后观察 Pages 和站点首页。
 

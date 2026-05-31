@@ -39,6 +39,9 @@ jobs:
       - name: Run integration smoke
         run: make PYTHON=python infra-smoke
 
+      - name: Run OpenAI-compatible adapter smoke
+        run: make PYTHON=python openai-compatible-smoke
+
       - name: Build evidence and release brief
         run: |
           make PYTHON=python infra-evidence

@@ -209,7 +209,7 @@ PYTHON=.venv/bin/python make launch-pack
 3. 收集第一批 workshop feedback：改进学习者工作簿、议程和公开演示脚本
 4. 增加 eval judge adapter 示例：让 sample-level output 更接近真实评测
 5. 增加 finetune resume / 多 checkpoint 选择示例：让训练资产链更完整
-6. 增加真实 OpenAI-compatible serving 接入指南：保留 mock 路径，同时给进阶读者迁移方向
+6. 增加 vLLM adapter follow-up lab：基于已经存在的 OpenAI-compatible smoke，把 fake upstream 替换成真实 vLLM endpoint，并保留 mock 默认路径
 
 每条 issue 都建议包含：
 
@@ -254,7 +254,7 @@ Release notes 可以包含：
 - 学习自测
 - 参考资料
 - GitHub Pages workflow
-- CI 和 smoke
+- CI、默认 smoke 和 OpenAI-compatible adapter smoke
 
 发布前确认 [Publication Checklist](/08-publication/00-overview) 里的关键项已经完成。
 如果需要更完整的 release notes 模板和发布后 24 小时检查清单，继续看 [v0.1 首发发布手册](/08-publication/10-v0-1-release-playbook)。
