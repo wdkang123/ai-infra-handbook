@@ -238,6 +238,20 @@ PYTHON=.venv/bin/python make launch-pack
 - strict 校验发布摘要和路线图包是否适合公开首发
 - 帮助维护者统一 release notes、starter issues、默认标签规范和发布后检查表
 
+### 检查线上站点
+
+```bash
+PYTHON=.venv/bin/python make live-site-check
+```
+
+用途：
+
+- 请求部署后的 GitHub Pages 公开 URL
+- 检查首页、Quickstart、One Request Journey、landing pages 和迁移入口是否返回成功状态
+- 检查线上 `sitemap.xml`、`llms.txt` 和 `og-image.png`
+- 检查 release 与 Good First Issues 入口是否可达
+- 适合 docs-pages 成功后、release 前后或每周维护时运行
+
 ### 发布前完整检查
 
 ```bash

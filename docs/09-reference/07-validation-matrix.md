@@ -20,6 +20,7 @@
 | 文档构建 | `make docs-build` | VitePress build | 改文档站后 |
 | 安全检查 | `make security-check` | 候选入库文件中的密钥、私钥、连接串、本机路径、个人痕迹和危险文件类型 | 公开上传、PR 或 release 前 |
 | 公开上传检查 | `make public-check` | security-check + infra-check + public-site-check | GitHub 上传、PR 和公开分享前 |
+| 线上入口检查 | `make live-site-check` | GitHub Pages 核心页面、sitemap、llms.txt、OG 图、release 和 good first issues | docs-pages 成功后、release 前后、每周维护 |
 | 综合检查 | `make infra-check` | lint、测试、docs-quality、docs build | 常规提交前 |
 | 端到端 smoke | `make infra-smoke` | gateway / inference / eval / finetune 最小链路 | 改跨项目行为后 |
 | OpenAI-compatible smoke | `make openai-compatible-smoke` | fake OpenAI-compatible upstream、inference adapter、non-stream、stream、events、metrics | 改真实 backend adapter 或 vLLM/SGLang 迁移入口后 |
@@ -40,6 +41,7 @@
 | 只改 Markdown 正文 | `make docs-quality` | `make docs-build` |
 | 改 sidebar、首页或导航 | `make docs-quality`、`make docs-inventory` | `make infra-check` |
 | 改 README、发布清单、贡献指南 | `make docs-quality` | `make infra-check` |
+| 改线上公开入口、release 链接或 Good First Issues | `make public-check` | `make live-site-check` |
 | 改课程主线或学习路径 | `make docs-inventory`、`make course-catalog`、`make docs-quality` | `make docs-build` |
 | 改 inference-service API | `make inference-test` | `make infra-check`、`make infra-smoke` |
 | 改 OpenAI-compatible adapter | `make inference-test`、`make openai-compatible-smoke` | `make infra-check` |
@@ -56,9 +58,9 @@
 | 改测评包生成器 | `make scripts-test`、`make assessment-pack` | `make infra-release` |
 | 改路线图包生成器 | `make scripts-test`、`make roadmap-pack` | `make infra-release` |
 | 改首发运营包生成器 | `make scripts-test`、`make launch-pack` | `make infra-release` |
-| 改 GitHub Pages workflow | `make docs-quality`、`npm run docs:build` | 首次配置后手动跑一次 workflow |
+| 改 GitHub Pages workflow | `make docs-quality`、`npm run docs:build` | 首次配置后手动跑一次 workflow，再跑 `make live-site-check` |
 | 改 `tasks/` 或 `prompts/` 公开工作台 | `make security-check` | `make public-check` |
-| 准备公开发布 | `make public-check`、`make infra-release` | `npm audit --omit=dev --audit-level=moderate` |
+| 准备公开发布 | `make public-check`、`make infra-release` | `make live-site-check`、`npm audit --omit=dev --audit-level=moderate` |
 
 ## 按系统层选择
 

@@ -39,7 +39,7 @@
     </div>
     <div class="launch-stats">
       <div class="stat-pill">
-        <strong>156</strong>
+        <strong>157</strong>
         <span>文档页</span>
       </div>
       <div class="stat-pill">

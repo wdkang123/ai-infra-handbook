@@ -18,6 +18,7 @@
 | `make docs-build` | VitePress 构建 | 改文档站后 |
 | `make security-check` | 扫描候选入库文件中的密钥、个人痕迹和危险文件类型 | 公开上传、PR 或 release 前 |
 | `make public-check` | `security-check` + `infra-check` + `public-site-check` | GitHub 上传、PR 和公开分享前 |
+| `make live-site-check` | 请求线上 GitHub Pages、sitemap、llms.txt、OG 图、release 和 good first issues | docs-pages 成功后、发布后巡检 |
 | `make infra-check` | lint、测试、docs-quality、docs build | 常规全量检查 |
 | `make infra-smoke` | 端到端最小链路 | 改跨项目行为后 |
 | `make openai-compatible-smoke` | 本地 fake OpenAI-compatible upstream + inference adapter smoke | 改真实 backend adapter、vLLM/SGLang 迁移入口或相关文档后 |
@@ -37,6 +38,7 @@ PYTHON=.venv/bin/python make infra-format
 PYTHON=.venv/bin/python make docs-inventory
 PYTHON=.venv/bin/python make course-catalog
 PYTHON=.venv/bin/python make public-check
+PYTHON=.venv/bin/python make live-site-check
 PYTHON=.venv/bin/python make infra-smoke
 PYTHON=.venv/bin/python make openai-compatible-smoke
 PYTHON=.venv/bin/python make release-brief

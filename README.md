@@ -142,6 +142,14 @@ PYTHON=.venv/bin/python make public-check
 
 这会先跑 `security-check` 和 `infra-check`，再检查构建产物里的 `sitemap.xml`、`llms.txt`、OG 图和核心页面 canonical / `og:url`。
 
+如果 GitHub Pages 已经部署完成，可以再跑线上入口检查：
+
+```bash
+PYTHON=.venv/bin/python make live-site-check
+```
+
+它会确认线上首页、Quickstart、One Request Journey、核心 landing pages、`sitemap.xml`、`llms.txt`、OG 图、release 和 Good First Issues 入口可达。
+
 改到跨服务链路时，再跑：
 
 ```bash

@@ -9,6 +9,7 @@
 
 - 发布后维护项会记录在这里。
 - 同步 README、发布文档、issue 模板和 AI 工具入口中的公开发布状态，反映 `v0.1.0-learning-site` release、首批 GitHub issues 与自定义 labels 已经落地。
+- 新增 `make live-site-check`，用于在 GitHub Pages 部署后检查线上核心页面、`sitemap.xml`、`llms.txt`、OG 图、release 和 Good First Issues 入口。
 
 ## v0.1.0-learning-site - 2026-05-31
 

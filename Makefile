@@ -1,5 +1,5 @@
 .PHONY: help doctor
-.PHONY: infra-install infra-dev-install infra-lint infra-format infra-test scripts-test security-check public-site-check public-check infra-check infra-serve infra-smoke openai-compatible-smoke infra-evidence quickstart infra-release release-brief course-catalog workshop-packet assessment-pack roadmap-pack launch-pack infra-clean docs-build docs-quality docs-inventory
+.PHONY: infra-install infra-dev-install infra-lint infra-format infra-test scripts-test security-check public-site-check live-site-check public-check infra-check infra-serve infra-smoke openai-compatible-smoke infra-evidence quickstart infra-release release-brief course-catalog workshop-packet assessment-pack roadmap-pack launch-pack infra-clean docs-build docs-quality docs-inventory
 .PHONY: \
 	inference-install inference-serve inference-health inference-test \
 	gateway-install gateway-serve gateway-health gateway-test \
@@ -54,6 +54,8 @@ LAUNCH_PACK_ROADMAP ?= $(ROADMAP_PACK_OUTPUT)
 LAUNCH_PACK_OUTPUT ?= ./.tmp/launch/launch_pack.json
 LAUNCH_PACK_MARKDOWN ?= ./.tmp/launch/launch_pack.md
 LAUNCH_PACK_GITHUB_ISSUES ?= ./.tmp/launch/github-issues
+LIVE_SITE_URL ?= https://wdkang123.github.io/ai-infra-handbook/
+LIVE_SITE_TIMEOUT ?= 10
 
 help:
 	@grep -E '^[a-zA-Z_-]+:' Makefile | \
@@ -107,6 +109,9 @@ security-check:
 
 public-site-check:
 	@$(PYTHON_FOR_SUBMAKE) scripts/public_site_check.py
+
+live-site-check:
+	@$(PYTHON_FOR_SUBMAKE) scripts/live_site_check.py --site-url $(LIVE_SITE_URL) --timeout $(LIVE_SITE_TIMEOUT)
 
 public-check: security-check infra-check public-site-check
 

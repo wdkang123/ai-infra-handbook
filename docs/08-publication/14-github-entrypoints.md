@@ -29,6 +29,8 @@
 | Repository | [wdkang123/ai-infra-handbook](https://github.com/wdkang123/ai-infra-handbook) | 查看源码、README、提交记录和仓库文件 |
 | Online Site | [AI Infra Handbook](https://wdkang123.github.io/ai-infra-handbook/) | 直接打开在线学习站 |
 | Issues | [GitHub Issues](https://github.com/wdkang123/ai-infra-handbook/issues) | 提学习问题、反馈卡点、认领文档或路线图任务 |
+| Good First Issues | [适合首次贡献的任务](https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) | 从小范围、可验证任务开始贡献 |
+| Latest Release | [v0.1.0-learning-site](https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site) | 查看当前公开学习版本和验证说明 |
 | Pull Requests | [GitHub Pull Requests](https://github.com/wdkang123/ai-infra-handbook/pulls) | 提交文档、lab、案例、脚本或代码改进 |
 | Actions | [GitHub Actions](https://github.com/wdkang123/ai-infra-handbook/actions) | 查看 CI、Pages 构建和发布验证记录 |
 
@@ -56,6 +58,8 @@
 3. 从 [首批公开 Issues 草稿](/08-publication/11-first-public-issues) 或 [自动生成首发运营包](/08-publication/13-generated-launch-pack) 里挑一个小任务。
 4. 开 PR 前按 [验证矩阵](/09-reference/07-validation-matrix) 选择验证命令。
 5. 在 PR 描述里写清楚文档影响、学习影响、验证命令和输出证据。
+
+如果你刚改过在线站点入口、release 链接或 issue 查询链接，维护者合并后会用 [线上站点检查](/08-publication/17-live-site-check) 确认这些入口仍然能从公网访问。
 
 贡献不一定要从代码开始。这个项目很适合这些贡献：
 

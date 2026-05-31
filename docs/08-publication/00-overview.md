@@ -114,6 +114,7 @@ PYTHON=.venv/bin/python make launch-pack
 - Dependabot 覆盖 npm、pip 和 GitHub Actions
 - 依赖 PR 有本地检查和 CI 检查路径
 - Actions 升级后会确认对应 workflow 实际通过
+- Pages 部署后可以用 `make live-site-check` 复核线上核心入口
 - 维护者知道如何判断 bot 邮件、关闭 PR 和手动补丁之间的关系
 - v0.1 release notes 能说明学习价值、验证命令和项目边界
 
@@ -227,6 +228,7 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 - [GitHub 入口与协作地图](/08-publication/14-github-entrypoints)
 - [Starter Issues](/08-publication/15-starter-issues)
 - [v0.1.0 Release Notes](/08-publication/16-v0-1-release-notes)
+- [线上站点检查](/08-publication/17-live-site-check)
 - [社区贡献路径](/community/00-overview)
 - [First PR Playbook](/community/01-first-pr-playbook)
 - [公开数据与证据规范](/community/02-safe-data-and-evidence)

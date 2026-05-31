@@ -43,6 +43,7 @@
 - [ ] `PYTHON=.venv/bin/python make roadmap-pack` 能生成路线图包
 - [ ] `PYTHON=.venv/bin/python make launch-pack` 能生成首发运营包
 - [ ] `PYTHON=.venv/bin/python make infra-release` 在发布前最后一轮通过
+- [ ] GitHub Pages 部署后，`PYTHON=.venv/bin/python make live-site-check` 通过
 - [ ] `.nvmrc` 与 `package.json` 的 Node 版本要求一致
 - [ ] CI 工作流能在 GitHub Actions 上执行
 
@@ -110,6 +111,7 @@
 - [ ] 配置 GitHub Pages 或其他静态站托管
 - [ ] 给 README 增加在线站点链接
 - [ ] 创建 `v0.1.0-learning-site` release
+- [ ] Pages 部署完成后运行 `make live-site-check`
 - [ ] 增加路线图 issue
 - [ ] 从首批公开 issues 草稿中挑选 6 到 10 条创建到 GitHub
 - [ ] 标记适合 first-time contributor 的任务

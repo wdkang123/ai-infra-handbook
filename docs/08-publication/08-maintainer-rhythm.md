@@ -55,13 +55,14 @@ PR 描述里至少记录：
 | Issues | 给新 issue 分类型、补验收标准 | 进入 backlog、good first issue 或关闭 |
 | 文档入口 | 快速打开首页、README、学习路线、Runbook | 发现入口过期就优先修 |
 | 反馈 | 汇总 workshop feedback、docs improvement、question | 变成 FAQ、lab 修正或 roadmap issue |
-| 质量 | 至少跑一次 `public-check` | 确认公开安全和站点构建仍通过 |
+| 质量 | 至少跑一次 `public-check`；如果 Pages 刚部署，再跑 `live-site-check` | 确认公开安全、站点构建和线上入口仍通过 |
 
 推荐命令：
 
 ```bash
 nvm use 22
 PYTHON=.venv/bin/python make public-check
+PYTHON=.venv/bin/python make live-site-check
 npm audit --omit=dev --audit-level=moderate
 ```
 
@@ -130,6 +131,7 @@ PYTHON=.venv/bin/python make launch-pack
 
 验证：
 - [ ] PYTHON=.venv/bin/python make public-check
+- [ ] PYTHON=.venv/bin/python make live-site-check
 - [ ] npm audit --omit=dev --audit-level=moderate
 - [ ] GitHub Actions ci/docs-pages 通过
 - [ ] GitHub Pages 返回 200
@@ -196,6 +198,7 @@ Dependabot 和 dependency review 不要只看邮件。
 - 如果你要处理 bot PR，继续看 [依赖维护与 Bot PR 处理](/08-publication/07-dependency-maintenance)。
 - 如果你要规划后续任务，继续看 [自动生成路线图包](/08-publication/05-generated-roadmap-pack)。
 - 如果你要复核 release 和首批 issue，继续看 [自动生成首发运营包](/08-publication/13-generated-launch-pack)。
+- 如果你要确认部署后的公开入口，继续看 [线上站点检查](/08-publication/17-live-site-check)。
 
 ## 常见误区
 

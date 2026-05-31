@@ -102,6 +102,7 @@ PYTHON=.venv/bin/python make launch-pack
 | 检查项 | 看什么 |
 | --- | --- |
 | GitHub Pages | 首页、Quickstart、Release、Starter Issues、Community、Migration 页面是否可访问 |
+| Live site check | `make live-site-check` 是否能确认线上核心页面、`llms.txt`、OG 图、release 和 Good First Issues |
 | README | 英文摘要、项目定位、Quickstart 和贡献入口是否清楚 |
 | Issues | 首批 issue 是否有 label、验收标准和验证命令 |
 | Security | 是否误提交 `.env`、token、个人路径、日志、模型权重或缓存 |

@@ -68,6 +68,14 @@ npm audit --omit=dev --audit-level=moderate
 
 但打 release 之前，建议跑完整链路，因为 release notes 需要能说明这套学习站不仅能看，还能跑、能复盘、能组织共学、能拆路线图，并且首批 issues、默认标签和发布后检查表要能从同一份 launch pack 里复核。
 
+如果 docs-pages 已经部署成功，release 前再补一次线上入口检查：
+
+```bash
+PYTHON=.venv/bin/python make live-site-check
+```
+
+它不替代本地门禁，只确认外部读者此刻能访问公开站点、release 和 good first issues。
+
 ## 人工检查清单
 
 自动检查通过之后，再人工打开这些入口：

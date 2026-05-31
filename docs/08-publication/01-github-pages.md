@@ -105,6 +105,14 @@ workflow 会执行：
 
 之后如果你把文档、VitePress 配置、`package.json`、`package-lock.json`、文档质量脚本或这个 workflow 推送到 `main` / `master`，它也会自动构建和部署。
 
+部署成功后，建议在本地补跑一次线上检查：
+
+```bash
+PYTHON=.venv/bin/python make live-site-check
+```
+
+这个命令会直接请求 GitHub Pages 公开 URL，并检查核心页面、`sitemap.xml`、`llms.txt`、OG 图、release 和 Good First Issues 入口是否可达。更细说明见 [线上站点检查](/08-publication/17-live-site-check)。
+
 ## 4. 设置 VitePress base
 
 如果你的站点发布在用户或组织根域名，例如：
