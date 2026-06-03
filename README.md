@@ -14,6 +14,7 @@
 在线入口：
 
 - 文档站：https://wdkang123.github.io/ai-infra-handbook/
+- 最新 release：https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.2.0-public-growth
 - v0.1.0 release：https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
 - Good first issues：https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
 
@@ -405,6 +406,7 @@ README 第一屏只保留启动路径；完整学习入口放在这里，方便�
 - 示例输出与证据库已经能支撑读者按输出证据做复盘和公开演示
 - 共学与公开分享套件已经能支撑学习小组、公开演示、贡献协作和 GitHub 首发计划
 - `v0.1.0-learning-site` 已正式发布，首批 #9 到 #16 good first issues 已创建，community path、First PR Playbook、公开数据与证据规范、维护者 Triage 节奏、landing pages 和 `llms.txt` 已经补齐公开增长入口
+- `v0.2.0-public-growth` 将 OpenAI-compatible adapter、release review、v0.2 issue seeds 和贡献者 evidence workflow 推进到可公开复盘状态
 - vLLM、SGLang、OpenTelemetry GenAI、Prometheus metrics 和 Eval release gate 已经有迁移设计锚点
 - release brief 已经能把 eval recommendation 映射成 pass / warn / block 的公开发布风险
 

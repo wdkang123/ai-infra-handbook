@@ -30,7 +30,7 @@
 | Online Site | [AI Infra Handbook](https://wdkang123.github.io/ai-infra-handbook/) | 直接打开在线学习站 |
 | Issues | [GitHub Issues](https://github.com/wdkang123/ai-infra-handbook/issues) | 提学习问题、反馈卡点、认领文档或路线图任务 |
 | Good First Issues | [适合首次贡献的任务](https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) | 从小范围、可验证任务开始贡献 |
-| Latest Release | [v0.1.0-learning-site](https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site) | 查看当前公开学习版本和验证说明 |
+| Latest Release | [v0.2.0-public-growth](https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.2.0-public-growth) | 查看当前公开增长版本和验证说明 |
 | Pull Requests | [GitHub Pull Requests](https://github.com/wdkang123/ai-infra-handbook/pulls) | 提交文档、lab、案例、脚本或代码改进 |
 | Actions | [GitHub Actions](https://github.com/wdkang123/ai-infra-handbook/actions) | 查看 CI、Pages 构建和发布验证记录 |
 

@@ -1,5 +1,43 @@
 # Release Notes
 
+## v0.2.0-public-growth - Public Growth Foundations
+
+AI Infra Handbook v0.2.0-public-growth moves the project from a complete learning site toward a public contributor-friendly learning project.
+
+It keeps the same boundary as v0.1: this is a runnable learning project, not a production platform. The default path still uses local mock services, while real backend migration remains optional and evidence-driven.
+
+Highlights:
+
+- Adds OpenAI-compatible backend adapter foundations with v0.2 environment aliases and fake-upstream smoke evidence.
+- Extends evidence packet `release_review` into a clearer `pass / warn / block / incomplete` release review layer.
+- Documents reproducible release review scenarios, including eval regression block and missing evidence incomplete.
+- Generates v0.2 public growth issue seeds for real backend, observability, eval gate, and community feedback.
+- Strengthens contributor onboarding with PR evidence templates, First PR Playbook, safe evidence guidance, and `.tmp/` artifact boundaries.
+- Keeps Quickstart and mock mode unchanged so first-time readers can still run the project without GPU, real keys, or external services.
+
+Validation before publishing:
+
+```bash
+PYTHON=.venv/bin/python make infra-release
+npm run docs:build
+```
+
+Release evidence:
+
+- Docs pages: 158
+- Course tracks: 7
+- Issue seeds: 23
+- Starter issues: 8
+- v0.2 starter issues: 7
+- Launch readiness: ready
+
+Known boundaries:
+
+- `release_review.gate=pass` means learning evidence is complete; it is not production approval.
+- OpenAI-compatible smoke uses a local fake upstream by default.
+- vLLM, SGLang, OpenTelemetry GenAI, and Prometheus migration remain staged follow-up work.
+- Contributors should summarize evidence in PRs and avoid committing `.tmp/` raw artifacts.
+
 ## v0.1.0 - Public Learning Launch
 
 AI Infra Handbook v0.1.0 is the first public learning release. It is a learning project, not a production platform.
