@@ -150,58 +150,77 @@ PYTHON=.venv/bin/python make inference-serve
 
 生产加固：不要把 fallback 成功当作主路径健康。生产系统应该把 fallback 写进 trace、metrics、release brief 和质量评估。
 
-### 4. eval regression -> release recommendation block / warn
+### 4. eval regression -> release_review block / warn
 
 触发：
 
 ```bash
-PYTHON=.venv/bin/python make infra-smoke
-cat .tmp/smoke/eval/compare.md
-cat .tmp/release/release_brief.md
+PYTHON=.venv/bin/python make infra-release
+jq '.sections.eval.comparison.summary' .tmp/evidence/evidence_packet.json
+jq '.release_review' .tmp/evidence/evidence_packet.json
+jq '.release_gate' .tmp/release/release_brief.json
 ```
 
-示例输出：
+默认 smoke 的示例输出通常是 review / warn：
 
 ```text
 Release recommendation: review
 Reason: candidate changed eval settings
 ```
 
-release brief 会把 recommendation 继续整理成公开发布 gate：
+`evidence_packet.json` 会把 eval recommendation、service health、finetune lineage 和关键证据完整度汇总成 `release_review`：
 
 ```json
 {
-  "eval_release_gate": {
-    "status": "warn",
-    "reasons": ["eval recommendation is review"]
-  },
-  "public_release_gate": {
-    "status": "warn",
-    "reasons": ["eval release gate requires review"]
-  }
+  "gate": "warn",
+  "smoke_status": "pass",
+  "gateway_status": "ok",
+  "inference_status": "ok",
+  "eval_recommendation": "review",
+  "eval_gate": "warn",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "complete"
 }
 ```
 
-查证据：
+如果 eval comparison 明确给出 `block`，证据包会把 gate 推到阻断状态：
+
+```json
+{
+  "gate": "block",
+  "smoke_status": "pass",
+  "eval_recommendation": "block",
+  "eval_gate": "block",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "complete",
+  "next_actions": [
+    "Open compare.md and sample_analysis.json to identify regressed samples."
+  ]
+}
+```
+
+查证据路径：
 
 ```bash
 cat .tmp/smoke/eval/compare.json
 cat .tmp/smoke/eval/baseline/sample_analysis.json
+cat .tmp/evidence/evidence_packet.md
 PYTHON=.venv/bin/python make release-brief
 ```
 
-这个失败不一定是 HTTP 错误。它训练的是发布判断：即使服务能返回、metrics 正常，质量或可比性也可能让 release 进入 warn / block。
+这个失败不一定是 HTTP 错误。它训练的是发布判断：即使服务能返回、metrics 正常，质量或可比性也可能让 release 进入 warn / block。你可以在 [自动生成证据包](/13-output-gallery/07-generated-evidence-packet) 里按副本目录构造 `pass`、`warn`、`block`、`incomplete` 四种场景。
 
 复盘材料写法：
 
 ```markdown
 - eval compare: `.tmp/smoke/eval/compare.md`
 - recommendation: `review` or `block`
-- release gate: `warn` or `block`
+- release review: `warn` or `block`
+- release brief: `.tmp/release/release_brief.md`
 - hardening: fixed eval settings, regression samples, release gate in CI
 ```
 
-生产加固：生产系统应该把 eval regression gate 接到 release PR、模型 registry 和 rollout 策略。不要为了发布好看而手改 report。
+生产加固：生产系统应该把 eval regression gate 接到 release PR、模型 registry 和 rollout 策略。不要为了发布好看而手改 report；如果要覆写 gate，应该留下审批人、原因、影响范围和回滚条件。
 
 ## 案例一：Gateway upstream timeout
 

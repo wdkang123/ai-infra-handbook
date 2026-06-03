@@ -196,7 +196,38 @@ leaderboard 适合看排序，run index 适合查上下文。
 
 `review` 不是拖延，它应该有明确下一步：看哪些样本、补哪个 task、重跑哪种设置、谁来判断。
 
-## 第 6 步：写阻断说明
+## 第 6 步：把 gate 写进证据包
+
+release gate 不应该只停留在 `compare.md` 里。一次可复盘的发布评审，至少要能从 evidence packet 继续追到 eval、serving 和 finetune 证据。
+
+生成证据包：
+
+```bash
+PYTHON=.venv/bin/python make infra-evidence
+jq '.release_review' .tmp/evidence/evidence_packet.json
+```
+
+你应该重点看：
+
+- `release_review.gate`
+- `release_review.eval_recommendation`
+- `release_review.eval_gate`
+- `release_review.evidence_completeness`
+- `release_review.known_risks`
+- `release_review.next_actions`
+
+如果 eval comparison 是 `block`，`release_review.gate` 也应该是 `block`。如果 comparison 缺失，结果不应该悄悄通过，而应该进入 `incomplete`。这两个状态的区别很重要：`block` 代表证据已经说明不能发，`incomplete` 代表证据不足以判断能不能发。
+
+然后再生成 release brief：
+
+```bash
+PYTHON=.venv/bin/python make release-brief
+jq '.release_gate' .tmp/release/release_brief.json
+```
+
+工程判断：release brief 是面向公开发布的摘要，evidence packet 是面向复盘的证据索引。不要只贴一个最终 gate；要能说明它来自哪些 comparison、sample analysis、service health 和 manifest lineage。否则 reviewer 看到的只是结论，不是证据。
+
+## 第 7 步：写阻断说明
 
 可以用这个模板：
 
@@ -230,7 +261,7 @@ judge_reason_counts 显示多次出现“没有解释 request id 与 upstream er
 
 一份好的阻断说明不需要情绪化，也不需要“证明 candidate 很差”。它只需要说明：当前证据不足以支持发布，或者证据已经显示关键风险。
 
-## 第 7 步：把退化样本转成回归资产
+## 第 8 步：把退化样本转成回归资产
 
 阻断之后，不要让样本只停留在报告里。应该把高风险失败整理成后续回归资产。
 

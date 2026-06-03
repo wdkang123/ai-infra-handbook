@@ -156,6 +156,179 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 
 工程判断：`release_review` 故意把 `incomplete` 和 `warn` 分开。`warn` 表示证据存在但需要人判断；`incomplete` 表示证据本身不足。公开学习项目最常见的误区，是把“没有看到失败”当成“可以通过”。这个字段就是为了防止 silent pass。
 
+### 四个 release_review 场景怎么复现
+
+如果你只读 gate 定义，很容易把它当成抽象标签。更好的学习方式是：先跑出一份正常 smoke，再复制一份临时目录，在副本里构造不同 release 场景。
+
+先准备实验目录：
+
+```bash
+PYTHON=.venv/bin/python make infra-smoke
+cp -R .tmp/smoke .tmp/release-review-lab
+```
+
+不要直接修改 `.tmp/smoke`。它是当前项目的真实 smoke 证据；实验应该发生在 `.tmp/release-review-lab` 这种副本目录里。
+
+#### warn：证据齐全，但 eval 需要 review
+
+默认 smoke 通常会得到 `warn`，因为 eval comparison 会提醒你当前 candidate 仍需要人工 review。
+
+查看命令：
+
+```bash
+PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
+  --smoke-dir .tmp/release-review-lab \
+  --output .tmp/release-review-lab/evidence_packet.json \
+  --markdown-output .tmp/release-review-lab/evidence_packet.md
+
+jq '.release_review' .tmp/release-review-lab/evidence_packet.json
+```
+
+示例输出：
+
+```json
+{
+  "gate": "warn",
+  "smoke_status": "pass",
+  "gateway_status": "ok",
+  "inference_status": "ok",
+  "eval_recommendation": "review",
+  "eval_gate": "warn",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "complete",
+  "known_risks": [
+    "Eval recommendation requires review; inspect comparison and sample analysis before release."
+  ],
+  "next_actions": [
+    "Review eval comparison and sample-level failures before public release."
+  ]
+}
+```
+
+这个输出说明：服务链路和证据链是完整的，但质量判断还没有自动放行。`warn` 不是失败，也不是默认通过；它要求你把 review 原因写进 PR、release notes 或学习复盘。
+
+#### pass：eval approve 且 lineage 完整
+
+如果你想观察 `pass` 的形态，可以在副本目录中把 eval comparison 改成 approve：
+
+```bash
+cp -R .tmp/smoke .tmp/release-review-lab-pass
+jq '.summary.release_recommendation = "approve" |
+    .summary.verdict = "better" |
+    .summary.release_reasons = ["candidate passes the learning smoke comparison"]' \
+  .tmp/release-review-lab-pass/eval/compare.json > /tmp/compare.pass.json
+mv /tmp/compare.pass.json .tmp/release-review-lab-pass/eval/compare.json
+
+PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
+  --smoke-dir .tmp/release-review-lab-pass \
+  --output .tmp/release-review-lab-pass/evidence_packet.json \
+  --markdown-output .tmp/release-review-lab-pass/evidence_packet.md \
+  --strict
+
+jq '.release_review' .tmp/release-review-lab-pass/evidence_packet.json
+```
+
+示例输出：
+
+```json
+{
+  "gate": "pass",
+  "smoke_status": "pass",
+  "eval_recommendation": "approve",
+  "eval_gate": "pass",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "complete",
+  "known_risks": [
+    "Learning smoke uses mock services and small eval samples; do not treat this as production approval."
+  ],
+  "next_actions": [
+    "Attach evidence_packet.md to release notes or PR review."
+  ]
+}
+```
+
+这个输出说明：自动证据足以支持一次学习项目发布复盘。但它仍然不是生产上线许可，因为 mock backend、样本规模和真实流量风险都没有被覆盖。
+
+#### block：eval regression 阻断发布
+
+如果 candidate 明确退化，eval recommendation 应该能把 release review 推到 `block`：
+
+```bash
+cp -R .tmp/smoke .tmp/release-review-lab-block
+jq '.summary.release_recommendation = "block" |
+    .summary.verdict = "regressed" |
+    .summary.release_reasons = ["candidate regressed on critical eval samples"]' \
+  .tmp/release-review-lab-block/eval/compare.json > /tmp/compare.block.json
+mv /tmp/compare.block.json .tmp/release-review-lab-block/eval/compare.json
+
+PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
+  --smoke-dir .tmp/release-review-lab-block \
+  --output .tmp/release-review-lab-block/evidence_packet.json \
+  --markdown-output .tmp/release-review-lab-block/evidence_packet.md
+
+jq '.release_review' .tmp/release-review-lab-block/evidence_packet.json
+```
+
+示例输出：
+
+```json
+{
+  "gate": "block",
+  "smoke_status": "pass",
+  "eval_recommendation": "block",
+  "eval_gate": "block",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "complete",
+  "known_risks": [
+    "Eval comparison recommends block; release should not proceed without regression analysis."
+  ],
+  "next_actions": [
+    "Open compare.md and sample_analysis.json to identify regressed samples."
+  ]
+}
+```
+
+这个输出说明：HTTP 链路可以健康，发布仍然可以被质量门禁阻断。AI Infra 的 release gate 不应该只问“服务有没有返回”，还要问“返回结果是否让核心能力退化”。
+
+#### incomplete：关键证据缺失
+
+`incomplete` 不是质量风险，而是证据风险。比如 eval comparison 丢失时，系统无法判断 release recommendation：
+
+```bash
+cp -R .tmp/smoke .tmp/release-review-lab-incomplete
+rm .tmp/release-review-lab-incomplete/eval/compare.json
+
+PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
+  --smoke-dir .tmp/release-review-lab-incomplete \
+  --output .tmp/release-review-lab-incomplete/evidence_packet.json \
+  --markdown-output .tmp/release-review-lab-incomplete/evidence_packet.md
+
+jq '.release_review' .tmp/release-review-lab-incomplete/evidence_packet.json
+```
+
+示例输出：
+
+```json
+{
+  "gate": "incomplete",
+  "smoke_status": "pass",
+  "eval_recommendation": "unknown",
+  "eval_gate": "incomplete",
+  "finetune_lineage_status": "complete",
+  "evidence_completeness": "incomplete",
+  "known_risks": [
+    "Missing eval comparison; release recommendation is unavailable."
+  ],
+  "next_actions": [
+    "Re-run eval comparison or full infra-smoke to regenerate compare.json."
+  ]
+}
+```
+
+这个输出说明：没有证据不能被解释成没有问题。公开项目最需要避免的就是 silent pass，所以 `incomplete` 应该先补证据，再继续谈 release 结论。
+
+如果本机没有 `jq`，可以手动编辑对应的 `compare.json`，或直接阅读 `evidence_packet.json` 的 `release_review` 字段。这里用 `jq` 只是为了让实验更短、更可重复。
+
 ### Serving / Gateway
 
 重点看：
