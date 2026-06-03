@@ -102,7 +102,9 @@ def check_static_assets(site_url: str, timeout: float, fetcher: Fetcher) -> list
             issues.append(f"{asset} returned HTTP {response.status}")
             continue
         if expected_content_type not in response.content_type:
-            issues.append(f"{asset} should return {expected_content_type} content, got {response.content_type or 'unknown'}")
+            issues.append(
+                f"{asset} should return {expected_content_type} content, got {response.content_type or 'unknown'}"
+            )
         if not response.text:
             issues.append(f"{asset} returned an empty response body")
 

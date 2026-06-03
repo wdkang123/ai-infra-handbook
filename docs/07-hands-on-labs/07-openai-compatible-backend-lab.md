@@ -37,13 +37,14 @@ fake backend 提供：
 `inference-service` 会用这些环境变量接入它：
 
 ```bash
-AI_INFRA_BACKEND=openai-compatible
+INFERENCE_BACKEND=openai-compatible
 OPENAI_COMPATIBLE_BASE_URL=http://localhost:18001/v1
 OPENAI_COMPATIBLE_API_KEY=local-dev-key
-MODEL=Qwen/Qwen2.5-0.5B-Instruct
+OPENAI_COMPATIBLE_MODEL=Qwen/Qwen2.5-0.5B-Instruct
+OPENAI_COMPATIBLE_TIMEOUT_SECONDS=10
 ```
 
-这里的 `OPENAI_COMPATIBLE_API_KEY` 是本地假 key，只用于验证 header 和配置路径。不要把真实 key 写进仓库，也不要把 `.env` 提交到 GitHub。
+这里的 `OPENAI_COMPATIBLE_API_KEY` 是本地假 key，只用于验证 header 和配置路径。不要把真实 key 写进仓库，也不要把 `.env` 提交到 GitHub。旧的 `AI_INFRA_BACKEND` 和 `MODEL` 仍然兼容，但新贡献优先使用上面这组 v0.2 变量。
 
 ## Step 1：运行 smoke
 
@@ -269,11 +270,13 @@ vllm_num_tokens_total 20
 | 现象 | 优先检查 | 常见原因 | 修复方式 |
 | --- | --- | --- | --- |
 | `OC-00 fake backend health` 失败 | `/tmp/ai-infra-fake-openai-compatible.log` | 18001 端口被占用，或虚拟环境缺依赖 | 换端口：`OPENAI_COMPATIBLE_SMOKE_BACKEND_PORT=18101 make openai-compatible-smoke` |
-| `OC-01 inference health uses adapter` 失败 | `/tmp/ai-infra-openai-compatible-inference.log` | `AI_INFRA_BACKEND` 没进入服务进程，或启动脚本覆盖配置 | 检查 `scripts/openai_compatible_smoke_test.sh` 里的 env 传递 |
-| `OC-03 inference model list` 失败 | `.tmp/openai-compatible-smoke/inference_models.json` | `MODEL` 和 fake backend 暴露模型不一致 | 保持 `MODEL=Qwen/Qwen2.5-0.5B-Instruct` 或同步 fake backend |
+| `OC-01 inference health uses adapter` 失败 | `/tmp/ai-infra-openai-compatible-inference.log` | `INFERENCE_BACKEND` 没进入服务进程，或启动脚本覆盖配置 | 检查 `scripts/openai_compatible_smoke_test.sh` 里的 env 传递 |
+| `OC-03 inference model list` 失败 | `.tmp/openai-compatible-smoke/inference_models.json` | `OPENAI_COMPATIBLE_MODEL` 和 fake backend 暴露模型不一致 | 保持 `OPENAI_COMPATIBLE_MODEL=Qwen/Qwen2.5-0.5B-Instruct` 或同步 fake backend |
 | non-stream 返回非 200 | `non_stream_headers.txt`、`non_stream_response.json` | 请求 JSON、模型名、upstream 连接异常 | 用 request id 查 `non_stream_events.json`，确认是否是 `engine_error` |
 | stream 没有 `[DONE]` | `stream_response.sse` | upstream stream 中断或 adapter 没完成结束事件 | 查 `stream_events.json` 和 inference log |
 | metrics 没有 token counter | `inference_metrics.prom` | adapter 未解析 usage，或请求没成功 | 先确认 response body 里是否有 `usage` |
+| 日志出现 `upstream_authentication_failed` | inference log、events timeline | key 无效、header 被代理清理、base URL 指到错误服务 | 先用 fake backend 验证路径，再检查真实 endpoint 的鉴权要求 |
+| 日志出现 `upstream_timeout` | inference log、events timeline | upstream 没响应、模型冷启动、timeout 过短 | 临时调大 `OPENAI_COMPATIBLE_TIMEOUT_SECONDS`，再拆 connect/read timeout |
 
 如果两个端口都被占用，可以同时改：
 

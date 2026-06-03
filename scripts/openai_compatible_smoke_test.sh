@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODEL="${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}"
+MODEL="${OPENAI_COMPATIBLE_MODEL:-${MODEL:-Qwen/Qwen2.5-0.5B-Instruct}}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON:-$ROOT_DIR/.venv/bin/python}"
 INFERENCE_PORT="${INFERENCE_PORT:-18000}"
@@ -89,10 +89,11 @@ wait_for_url "http://localhost:${FAKE_BACKEND_PORT}/health"
   cd "$ROOT_DIR/projects/inference-service"
   env \
     PYTHON="$PYTHON_BIN" \
-    AI_INFRA_BACKEND=openai-compatible \
+    INFERENCE_BACKEND=openai-compatible \
     OPENAI_COMPATIBLE_BASE_URL="http://localhost:${FAKE_BACKEND_PORT}/v1" \
     OPENAI_COMPATIBLE_API_KEY=local-dev-key \
-    MODEL="$MODEL" \
+    OPENAI_COMPATIBLE_MODEL="$MODEL" \
+    OPENAI_COMPATIBLE_TIMEOUT_SECONDS=10 \
     PORT="$INFERENCE_PORT" \
     bash scripts/serve.sh
 ) >/tmp/ai-infra-openai-compatible-inference.log 2>&1 &

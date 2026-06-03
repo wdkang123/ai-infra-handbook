@@ -347,23 +347,34 @@ PYTHON=.venv/bin/python make infra-evidence
 markdown 里应该能看到类似片段：
 
 ```markdown
-## Serving Evidence
+## Release Review Summary
 
-- Inference health: healthy
-- Gateway health: healthy
-- Gateway request timeline: request_received -> upstream_attempt -> request_success
+| Signal | Status |
+| --- | --- |
+| Gate | `warn` |
+| Smoke | `pass` |
+| Gateway | `pass` |
+| Inference | `pass` |
+| Eval recommendation | `review` |
+| Eval gate | `warn` |
+| Finetune lineage | `pass` |
+| Evidence completeness | `complete` |
 
-## Eval Evidence
+## Serving / Gateway
 
-- Recommendation: review
-- Compare report: .tmp/smoke/eval/compare.md
+- Inference health: `healthy`
+- Gateway health: `healthy`
 
-## Finetune Evidence
+## Eval
 
-- Export manifest: .tmp/smoke/finetune/export_manifest.json
+- Release recommendation: `review`
+
+## Finetune
+
+- Export status: `success`
 ```
 
-这个输出说明：evidence packet 不是新系统，它只是把本地 smoke 已经产出的证据集中到一个可分享文件里，方便你写 PR、issue、复盘或学习笔记。
+这个输出说明：evidence packet 不是新系统，它只是把本地 smoke 已经产出的证据集中到一个可分享文件里。`Gate: warn` 在默认 smoke 里是正常的，因为 eval recommendation 是 `review`，它要求你继续人工看样本和风险，而不是把学习型结果当成生产发布许可。
 
 如果你想看 smoke 过程中自动生成的证据包，也可以打开：
 

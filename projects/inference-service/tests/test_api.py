@@ -233,6 +233,66 @@ engine:
     assert cfg.engine.model_path == "real-backend-model"
 
 
+def test_load_config_supports_v02_openai_compatible_env_aliases(monkeypatch, tmp_path) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        """
+engine:
+  type: mock
+  model_path: default-model
+  timeout: 30
+""",
+    )
+    monkeypatch.setenv("INFERENCE_BACKEND", "openai-compatible")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_BASE_URL", "http://upstream.example/v1")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_API_KEY", "test-upstream-key")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "v02-real-backend-model")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_TIMEOUT_SECONDS", "12.5")
+
+    cfg = load_config(str(config_file))
+
+    assert cfg.engine.type == "openai-compatible"
+    assert cfg.engine.base_url == "http://upstream.example/v1"
+    assert cfg.engine.api_key == "test-upstream-key"
+    assert cfg.engine.model_path == "v02-real-backend-model"
+    assert cfg.engine.timeout == 12.5
+
+
+def test_load_config_prefers_v02_aliases_over_legacy_public_env(monkeypatch, tmp_path) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        """
+engine:
+  type: mock
+  model_path: default-model
+""",
+    )
+    monkeypatch.setenv("AI_INFRA_BACKEND", "mock")
+    monkeypatch.setenv("INFERENCE_BACKEND", "openai-compatible")
+    monkeypatch.setenv("MODEL", "legacy-model")
+    monkeypatch.setenv("OPENAI_COMPATIBLE_MODEL", "v02-model")
+
+    cfg = load_config(str(config_file))
+
+    assert cfg.engine.type == "openai-compatible"
+    assert cfg.engine.model_path == "v02-model"
+
+
+def test_load_config_rejects_invalid_v02_timeout_env(monkeypatch, tmp_path) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        """
+engine:
+  type: mock
+  model_path: default-model
+""",
+    )
+    monkeypatch.setenv("OPENAI_COMPATIBLE_TIMEOUT_SECONDS", "not-a-number")
+
+    with pytest.raises(ValueError, match="OPENAI_COMPATIBLE_TIMEOUT_SECONDS must be a positive number"):
+        load_config(str(config_file))
+
+
 async def _fake_openai_handler(request: httpx.Request) -> httpx.Response:
     payload = json.loads(request.content)
     assert request.headers["authorization"] == "Bearer test-upstream-key"
@@ -346,6 +406,62 @@ def test_openai_compatible_engine_maps_upstream_http_errors(monkeypatch) -> None
         )
 
     assert exc_info.value.status_code == 502
+
+
+def test_openai_compatible_engine_maps_auth_failure_without_secret(monkeypatch) -> None:
+    secret = "sk-test-secret"
+    transport = httpx.MockTransport(lambda request: httpx.Response(401, json={"error": "bad key"}))
+    original_async_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: original_async_client(transport=transport),
+    )
+    engine = OpenAICompatibleEngine(base_url="http://upstream.example/v1", api_key=secret)
+
+    with pytest.raises(EngineError, match="authentication failed") as exc_info:
+        anyio.run(
+            engine.generate,
+            GenerationRequest(
+                model="Qwen/Qwen2.5-0.5B-Instruct",
+                prompt="Hi",
+                messages=[{"role": "user", "content": "Hi"}],
+                temperature=0.7,
+                max_tokens=16,
+            ),
+        )
+
+    assert exc_info.value.status_code == 502
+    assert exc_info.value.code == "upstream_authentication_failed"
+    assert secret not in exc_info.value.message
+
+
+def test_openai_compatible_engine_maps_timeout(monkeypatch) -> None:
+    def _timeout_handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    transport = httpx.MockTransport(_timeout_handler)
+    original_async_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: original_async_client(transport=transport),
+    )
+    engine = OpenAICompatibleEngine(base_url="http://upstream.example/v1", timeout=0.01)
+
+    with pytest.raises(EngineError, match="timed out") as exc_info:
+        anyio.run(
+            engine.generate,
+            GenerationRequest(
+                model="Qwen/Qwen2.5-0.5B-Instruct",
+                prompt="Hi",
+                messages=[{"role": "user", "content": "Hi"}],
+                temperature=0.7,
+                max_tokens=16,
+            ),
+        )
+
+    assert exc_info.value.code == "upstream_timeout"
 
 
 def test_chat_completion_engine_error_returns_502(client) -> None:

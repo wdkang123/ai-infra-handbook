@@ -22,6 +22,7 @@
 - 给项目页补失败路径、测试路径或观察点
 - 给示例输出页补脱敏输出、字段解释和复盘提示
 - 改进证据包生成器或自动证据汇总流程
+- 改进 `release_review`、eval gate、finetune lineage 和 evidence packet 的公开复盘口径
 - 改进学习站清单生成器、课程主线或内容盘点流程
 - 改进课程目录生成器、学习模块、检查点或带练提示
 - 改进发布摘要生成器或公开发布前门禁
@@ -90,6 +91,14 @@ PYTHON=.venv/bin/python make course-catalog
 PYTHON=.venv/bin/python make release-brief
 ```
 
+如果本轮已经跑过 smoke，请再看：
+
+```bash
+PYTHON=.venv/bin/python make infra-evidence
+```
+
+然后在 PR 中记录 `.tmp/evidence/evidence_packet.md` 里的 `Release Review Summary`，至少说明 `release_review.gate`、主要 known risk 和 next action。`pass` 代表学习型证据完整，不代表生产发布许可；`warn`、`block`、`incomplete` 都要写清楚原因。
+
 如果改了课程目录、发布摘要、共学套件或准备组织公开带练，再跑：
 
 ```bash
@@ -143,6 +152,7 @@ PYTHON=.venv/bin/python make launch-pack
 如果你不确定一类内容应该怎么写，可以先看：
 
 - [内容写作规范](./docs/08-publication/02-content-style-guide.md)
+- [v0.2 公开增长路线图](./docs/08-publication/18-v0-2-roadmap.md)
 - [示例输出与证据库](./docs/13-output-gallery/00-overview.md)
 - [贡献者协作手册](./docs/14-workshop-kit/05-contribution-playbook.md)
 - [First PR Playbook](./docs/community/01-first-pr-playbook.md)
@@ -167,6 +177,7 @@ PYTHON=.venv/bin/python make launch-pack
 - 为什么要改
 - 改了什么
 - 如何验证
+- evidence packet 的 `release_review.gate`，如果本轮改到运行链路
 - 是否影响学习路径或文档导航
 
 如果只是修 typo，也可以保持很小的 PR。

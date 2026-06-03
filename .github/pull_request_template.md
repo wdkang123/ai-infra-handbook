@@ -30,6 +30,12 @@ Please check the commands you ran:
 
 - Request id, output file, report, manifest, screenshot, or command output:
 -
+- Evidence packet path, if generated:
+-
+- `release_review.gate`:
+-
+- Known risk / next action from evidence packet:
+-
 
 ## Learning impact
 

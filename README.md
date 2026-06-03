@@ -7,7 +7,7 @@
 
 ![AI Infra Handbook social preview](./docs/public/og-image.png)
 
-> 面向后端、平台和 AI 应用开发者的可运行 AI Infra 工程学习项目：用四个本地模块跑通一次 LLM 请求、网关治理、评测建议、训练资产 lineage 和 evidence packet。
+> 面向后端、平台和 AI 应用开发者的 AI Infra 工程学习手册：用四个本地模块跑通一次 LLM 请求、网关治理、评测建议、训练资产 lineage、release review 和 evidence packet。
 
 **English summary:** AI Infra Handbook is a runnable learning project for backend, platform, and AI application developers. It explains the minimum AI infrastructure path with local services, request evidence, eval reports, training manifests, and migration notes. It is not a production platform.
 
@@ -17,13 +17,19 @@
 - v0.1.0 release：https://github.com/wdkang123/ai-infra-handbook/releases/tag/v0.1.0-learning-site
 - Good first issues：https://github.com/wdkang123/ai-infra-handbook/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22
 
+## 为什么值得跑
+
+很多 AI Infra 教程会从 vLLM、Gateway、Tracing 或 Eval 的概念开始讲，但新手最容易卡住的不是术语，而是“这些东西在一条请求里到底怎么连起来”。这个仓库故意保留一个小而完整的学习系统：默认 mock、不需要 GPU、不需要真实 key，但每一步都会留下 request id、events、metrics、eval report、manifest 和 evidence packet。
+
+跑完之后，你不是只得到一个网页或几段摘要，而是能拿着本地输出解释：请求进了哪里、网关做了什么、推理服务返回了什么、评测怎么给发布建议、训练产物如何追溯、证据包为什么不能替代生产观测。
+
 ## 适合谁
 
 - 想从“会调模型 API”进阶到理解 serving、gateway、evaluation、finetune asset 和 observability 的开发者。
 - 想在本地看到 request id、events、metrics、eval report、manifest 和 evidence packet 如何串起来的人。
 - 想把学习过程公开分享，或者给这个仓库提第一个 PR 的读者。
 
-不适合：想直接拿来承载生产流量、接真实用户数据或替代生产网关的人。这个仓库保留学习型 mock 默认路径，真实 backend 只是可选进阶路径。
+不适合：想直接拿来承载生产流量、接真实用户数据、替代生产网关或跳过本地验证直接接线上模型的人。这个仓库保留学习型 mock 默认路径，OpenAI-compatible / vLLM / SGLang 只作为可选进阶迁移路径。
 
 ## 15 分钟能跑出什么
 
@@ -70,13 +76,14 @@ PYTHON=.venv/bin/python make quickstart
 | `/metrics` | 请求数、失败数、fallback、token 计数是否变化 |
 | `.tmp/smoke/eval/compare.md` | eval 是否给出 pass / warn / block 建议 |
 | `.tmp/smoke/finetune/export_manifest.json` | 训练导出资产是否能追溯 lineage |
-| `.tmp/evidence/evidence_packet.md` | 公开复盘材料是否能被汇总 |
+| `.tmp/evidence/evidence_packet.md` | Release Review Summary、缺失证据、公开复盘材料是否能被汇总 |
 
-下一步建议只看三页：
+下一步建议先看这几页：
 
 1. [15 分钟 Quickstart](./docs/quickstart/15-minute-demo.md)：照着命令跑出第一批真实输出。
 2. [One Request Journey](./docs/00-overview/16-one-request-journey.md)：看一条请求如何穿过最小 AI Infra 系统。
 3. [示例输出与证据库](./docs/13-output-gallery/00-overview.md)：对照你本地生成的 evidence 判断是否跑对。
+4. [v0.2 公开增长路线图](./docs/08-publication/18-v0-2-roadmap.md)：看下一阶段真实 backend、observability、eval gate 和社区反馈怎么拆成可贡献任务。
 
 更多学习路线、共学材料、贡献入口和生产迁移说明已经下沉到 [文档站](./docs/00-overview/02-learning-route.md)。
 

@@ -145,6 +145,7 @@ export default defineConfig({
           { text: "Starter Issues", link: "/08-publication/15-starter-issues" },
           { text: "v0.1.0 Release Notes", link: "/08-publication/16-v0-1-release-notes" },
           { text: "线上站点检查", link: "/08-publication/17-live-site-check" },
+          { text: "v0.2 路线图", link: "/08-publication/18-v0-2-roadmap" },
         ],
       },
       { text: "GitHub", link: "https://github.com/wdkang123/ai-infra-handbook" },
@@ -365,6 +366,7 @@ export default defineConfig({
           { text: "Starter Issues", link: "/08-publication/15-starter-issues" },
           { text: "v0.1.0 Release Notes", link: "/08-publication/16-v0-1-release-notes" },
           { text: "线上站点检查", link: "/08-publication/17-live-site-check" },
+          { text: "v0.2 公开增长路线图", link: "/08-publication/18-v0-2-roadmap" },
         ],
       },
       {

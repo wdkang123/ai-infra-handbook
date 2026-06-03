@@ -56,6 +56,20 @@ def minimal_evidence() -> dict:
             "missing_artifact_count": 0,
             "release_recommendation": "review",
             "finetune_export_status": "success",
+            "release_review_gate": "warn",
+            "evidence_completeness": "complete",
+        },
+        "release_review": {
+            "gate": "warn",
+            "smoke_status": "pass",
+            "gateway_status": "pass",
+            "inference_status": "pass",
+            "eval_recommendation": "review",
+            "eval_gate": "warn",
+            "finetune_lineage_status": "pass",
+            "evidence_completeness": "complete",
+            "known_risks": ["Eval recommendation asks for review."],
+            "next_actions": ["Read eval release reasons before publishing."],
         },
         "sections": {
             "serving_gateway": {
@@ -109,12 +123,16 @@ def test_build_release_brief_combines_inventory_and_evidence(tmp_path: Path) -> 
     assert brief["summary"]["docs_pages"] == 119
     assert brief["summary"]["evidence_sections"] == 3
     assert brief["summary"]["eval_release_gate"] == "warn"
+    assert brief["summary"]["release_review_gate"] == "warn"
+    assert brief["summary"]["evidence_completeness"] == "complete"
     assert brief["summary"]["public_release_gate"] == "warn"
     assert brief["validation"]["ready_for_public_review"] is True
     assert brief["runtime_evidence"]["eval"]["task"] == "mmlu"
     assert brief["runtime_evidence"]["eval"]["release_gate"] == "warn"
+    assert brief["runtime_evidence"]["release_review"]["gate"] == "warn"
     assert "AI Infra Release Brief" in render_markdown(brief)
     assert "## Release Gate" in render_markdown(brief)
+    assert "Evidence review" in render_markdown(brief)
 
 
 def test_build_release_brief_surfaces_openai_compatible_evidence(tmp_path: Path) -> None:
@@ -137,6 +155,12 @@ def test_release_gate_maps_eval_approve_to_public_pass(tmp_path: Path) -> None:
     evidence = tmp_path / "evidence.json"
     payload = minimal_evidence()
     payload["summary"]["release_recommendation"] = "approve"
+    payload["summary"]["release_review_gate"] = "pass"
+    payload["release_review"]["gate"] = "pass"
+    payload["release_review"]["eval_recommendation"] = "approve"
+    payload["release_review"]["eval_gate"] = "pass"
+    payload["release_review"]["known_risks"] = []
+    payload["release_review"]["next_actions"] = []
     payload["sections"]["eval"]["release_recommendation"] = "approve"
     write_json(inventory, minimal_inventory())
     write_json(evidence, payload)
@@ -153,6 +177,11 @@ def test_release_gate_maps_eval_block_to_public_block(tmp_path: Path) -> None:
     evidence = tmp_path / "evidence.json"
     payload = minimal_evidence()
     payload["summary"]["release_recommendation"] = "block"
+    payload["summary"]["release_review_gate"] = "block"
+    payload["release_review"]["gate"] = "block"
+    payload["release_review"]["eval_recommendation"] = "block"
+    payload["release_review"]["eval_gate"] = "block"
+    payload["release_review"]["known_risks"] = ["Eval recommendation is block."]
     payload["sections"]["eval"]["release_recommendation"] = "block"
     write_json(inventory, minimal_inventory())
     write_json(evidence, payload)
@@ -162,6 +191,55 @@ def test_release_gate_maps_eval_block_to_public_block(tmp_path: Path) -> None:
     assert brief["summary"]["eval_release_gate"] == "block"
     assert brief["summary"]["public_release_gate"] == "block"
     assert any("Eval comparison recommends block" in reason for reason in brief["release_gate"]["public"]["reasons"])
+
+
+def test_release_brief_blocks_incomplete_release_review_even_when_eval_approves(tmp_path: Path) -> None:
+    inventory = tmp_path / "inventory.json"
+    evidence = tmp_path / "evidence.json"
+    payload = minimal_evidence()
+    payload["summary"]["release_recommendation"] = "approve"
+    payload["summary"]["release_review_gate"] = "incomplete"
+    payload["summary"]["evidence_completeness"] = "incomplete"
+    payload["release_review"]["gate"] = "incomplete"
+    payload["release_review"]["eval_recommendation"] = "approve"
+    payload["release_review"]["eval_gate"] = "pass"
+    payload["release_review"]["evidence_completeness"] = "incomplete"
+    payload["release_review"]["known_risks"] = ["Finetune export manifest or lineage fields are incomplete."]
+    payload["sections"]["eval"]["release_recommendation"] = "approve"
+    write_json(inventory, minimal_inventory())
+    write_json(evidence, payload)
+
+    brief = build_release_brief(inventory, evidence, strict=True)
+
+    assert brief["summary"]["eval_release_gate"] == "pass"
+    assert brief["summary"]["release_review_gate"] == "incomplete"
+    assert brief["summary"]["public_release_gate"] == "block"
+    assert any("release review is incomplete" in reason for reason in brief["release_gate"]["public"]["reasons"])
+
+
+def test_public_release_gate_blocks_validation_errors_even_with_passing_evidence(tmp_path: Path) -> None:
+    inventory = tmp_path / "inventory.json"
+    evidence = tmp_path / "evidence.json"
+    inventory_payload = minimal_inventory()
+    inventory_payload["summary"]["missing_track_route_count"] = 1
+    payload = minimal_evidence()
+    payload["summary"]["release_recommendation"] = "approve"
+    payload["summary"]["release_review_gate"] = "pass"
+    payload["release_review"]["gate"] = "pass"
+    payload["release_review"]["eval_recommendation"] = "approve"
+    payload["release_review"]["eval_gate"] = "pass"
+    payload["release_review"]["known_risks"] = []
+    payload["release_review"]["next_actions"] = []
+    payload["sections"]["eval"]["release_recommendation"] = "approve"
+    write_json(inventory, inventory_payload)
+    write_json(evidence, payload)
+
+    brief = build_release_brief(inventory, evidence, strict=False)
+
+    assert brief["summary"]["eval_release_gate"] == "pass"
+    assert brief["summary"]["release_review_gate"] == "pass"
+    assert brief["summary"]["public_release_gate"] == "block"
+    assert any("missing tracked routes" in reason for reason in brief["release_gate"]["public"]["reasons"])
 
 
 def test_strict_mode_rejects_incomplete_evidence(tmp_path: Path) -> None:

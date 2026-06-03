@@ -73,11 +73,12 @@ def load_config(config_path: str | None = None) -> InferenceServiceConfig:
 
 
 def apply_public_backend_env(config: InferenceServiceConfig) -> None:
-    """Support root-level learning env vars without replacing existing INFERENCE_* settings."""
-    backend = os.getenv("AI_INFRA_BACKEND")
-    model = os.getenv("MODEL")
+    """Support public learning env vars while keeping legacy aliases compatible."""
+    backend = first_env("INFERENCE_BACKEND", "AI_INFRA_BACKEND")
+    model = first_env("OPENAI_COMPATIBLE_MODEL", "MODEL")
     base_url = os.getenv("OPENAI_COMPATIBLE_BASE_URL")
     api_key = os.getenv("OPENAI_COMPATIBLE_API_KEY")
+    timeout = os.getenv("OPENAI_COMPATIBLE_TIMEOUT_SECONDS")
     if backend:
         config.engine.type = backend
     if model:
@@ -86,6 +87,26 @@ def apply_public_backend_env(config: InferenceServiceConfig) -> None:
         config.engine.base_url = base_url
     if api_key:
         config.engine.api_key = api_key
+    if timeout:
+        config.engine.timeout = parse_positive_float_env("OPENAI_COMPATIBLE_TIMEOUT_SECONDS", timeout)
+
+
+def first_env(*names: str) -> str | None:
+    for name in names:
+        value = os.getenv(name)
+        if value:
+            return value
+    return None
+
+
+def parse_positive_float_env(name: str, value: str) -> float:
+    try:
+        parsed = float(value)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a positive number") from exc
+    if parsed <= 0:
+        raise ValueError(f"{name} must be a positive number")
+    return parsed
 
 
 @lru_cache

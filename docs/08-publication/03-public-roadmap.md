@@ -44,6 +44,8 @@ PYTHON=.venv/bin/python make launch-pack
 
 也可以先用 [首批公开 Issues 草稿](/08-publication/11-first-public-issues) 中已经整理好的任务作为首发 issue 池。
 
+如果你已经完成 v0.1 首发，并准备进入真实 backend、observability、eval gate 和社区反馈阶段，请直接看 [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap)。那一页把下一阶段拆成更接近 GitHub issue 的原子任务。
+
 ## 当前阶段
 
 当前项目已经具备：
@@ -288,6 +290,7 @@ PYTHON=.venv/bin/python make launch-pack
 ## 下一步
 
 - 如果你要创建公开任务，看 [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels)。
+- 如果你要推进 v0.2，看 [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap)。
 - 如果你要复核首批 issues，看 [首批公开 Issues 草稿](/08-publication/11-first-public-issues)。
 - 如果你要准备 release，看 [v0.1 首发发布手册](/08-publication/10-v0-1-release-playbook)。
 - 如果你要持续维护，看 [维护节奏与运营清单](/08-publication/08-maintainer-rhythm)。

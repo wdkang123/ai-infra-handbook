@@ -17,6 +17,7 @@
 - 端到端证据是否齐全
 - OpenAI-compatible adapter 证据是否已采集
 - eval 发布建议是什么
+- evidence packet 的 release review gate 是什么
 - finetune export 是否成功
 - 当前项目应该如何被公开定位
 
@@ -35,7 +36,7 @@ release brief 的作用是把这些材料收束成一次“发布前体检”。
 
 1. 先看 `summary.release_readiness`
 2. 再看 `validation.ready_for_public_review`
-3. 然后看缺路由、缺证据、eval recommendation 和 export status
+3. 然后看缺路由、缺证据、`release_review.gate`、eval recommendation 和 export status
 4. 最后读 `Public Positioning` 和 `Next Review Questions`
 
 如果第一屏已经是 `review`，不要急着改 release notes，先回到缺失的上游产物。
@@ -111,15 +112,17 @@ release brief 更像仪表盘，不是盖章机。真正发布前仍然需要人
 
 ## pass / warn / block 怎么理解
 
-`release_readiness` 只说明自动输入是否完整；`release_gate` 会把 eval recommendation 和公开发布最低门禁翻译成更直接的 pass / warn / block：
+`release_readiness` 只说明自动输入是否完整；`release_gate` 会把 evidence review、eval recommendation 和公开发布最低门禁翻译成更直接的 pass / warn / block：
 
 | Gate | 含义 | 典型来源 |
 | --- | --- | --- |
-| `pass` | 自动输入完整，eval 没有提示 review 或 block | `approve` + inventory/evidence 完整 |
-| `warn` | 可以继续人工复核，但不能直接当作发布批准 | eval `review`、recommendation 缺失或未知 |
-| `block` | 当前证据不支持公开发布或发布候选叙事 | eval `block`、缺证据、缺路由、证据包不完整 |
+| `pass` | 自动输入完整，evidence review 和 eval 没有提示 review 或 block | `release_review.gate=pass` + eval `approve` + inventory/evidence 完整 |
+| `warn` | 可以继续人工复核，但不能直接当作发布批准 | evidence review `warn`、eval `review` |
+| `block` | 当前证据不支持公开发布或发布候选叙事 | evidence review `block/incomplete`、eval `block`、缺证据、缺路由、证据包不完整 |
 
 这个 gate 仍然不是生产审批系统。它的作用是让 release notes、starter issues 和公开分享材料诚实地表达风险。
+
+工程判断：release brief 会优先尊重 evidence packet 的 `release_review`。如果 eval 是 `approve`，但 finetune lineage 或关键 smoke 证据缺失，public gate 仍然会是 `block`。这能避免“分数看起来不错，但证据不完整”的 silent pass。
 
 ## JSON 结构
 
@@ -151,9 +154,12 @@ next_review_questions
 | `summary.missing_evidence_artifacts` | 缺失证据产物数量 |
 | `summary.eval_release_recommendation` | eval comparison 给出的发布建议 |
 | `summary.eval_release_gate` | 将 eval recommendation 映射成 `pass` / `warn` / `block` |
+| `summary.release_review_gate` | evidence packet 聚合后的 `pass` / `warn` / `block` / `incomplete` |
+| `summary.evidence_completeness` | evidence packet 是否认为关键证据完整 |
 | `summary.public_release_gate` | 结合自动门禁和 eval gate 后的公开发布建议 |
 | `summary.finetune_export_status` | finetune export 状态 |
 | `validation.ready_for_public_review` | 是否满足公开复盘的最低自动门禁 |
+| `release_gate.evidence_review.reasons` | evidence review gate 的解释 |
 | `release_gate.eval.reasons` | eval gate 的解释 |
 | `release_gate.public.reasons` | public gate 的解释 |
 
@@ -163,7 +169,7 @@ next_review_questions
 
 - `Public Positioning`：公开定位，避免把学习项目说成生产平台
 - `Validation`：自动门禁信号
-- `Release Gate`：pass / warn / block 和原因
+- `Release Gate`：evidence review、eval 和 public gate 的 pass / warn / block 及原因
 - `Learning Site`：章节、主线和学习材料统计
 - `Runtime Evidence`：serving、eval、finetune 关键运行证据；如果已采集，也会包含 OpenAI-compatible adapter 证据
 - `Recommended Commands`：发布前推荐命令
@@ -192,6 +198,7 @@ npm audit --omit=dev --audit-level=moderate
 - `Release readiness` 是否为 `ready`
 - `missing_track_route_count` 是否为 0
 - `missing_evidence_artifact_count` 是否为 0
+- `Evidence review gate` 是否为 `pass` 或至少能解释为什么是 `warn`
 - `Eval release recommendation` 是否符合你的展示叙事
 - `Public Positioning` 是否仍然准确
 

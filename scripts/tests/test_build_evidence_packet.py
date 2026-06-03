@@ -186,6 +186,29 @@ def create_openai_compatible_artifacts(root: Path) -> None:
     )
 
 
+def set_eval_recommendation(root: Path, recommendation: str, *, verdict: str = "unchanged") -> None:
+    write_json(
+        root / "eval" / "compare.json",
+        {
+            "summary": {
+                "verdict": verdict,
+                "release_recommendation": recommendation,
+                "delta": 0.0,
+                "min_delta": 0.0,
+                "release_reasons": [recommendation],
+            }
+        },
+    )
+    write_json(
+        root / "eval" / "comparison_index.json",
+        {
+            "matched_comparison_count": 1,
+            "verdict_counts": {verdict: 1},
+            "recommendation_counts": {recommendation: 1},
+        },
+    )
+
+
 def test_build_evidence_packet_summarizes_all_sections(tmp_path: Path) -> None:
     create_smoke_artifacts(tmp_path)
 
@@ -195,10 +218,13 @@ def test_build_evidence_packet_summarizes_all_sections(tmp_path: Path) -> None:
     assert packet["summary"]["section_count"] == 3
     assert packet["summary"]["available_section_count"] == 3
     assert packet["summary"]["release_recommendation"] == "review"
+    assert packet["release_review"]["gate"] == "warn"
     assert packet["sections"]["serving_gateway"]["models"]["gateway_model_ids"] == ["vllm-local"]
     assert packet["sections"]["eval"]["sample_summary"]["pass_rate"] == 0.5
     assert packet["sections"]["finetune"]["export"]["adapter_model_sha256"] == "adapter-sha"
-    assert "AI Infra Evidence Packet" in render_markdown(packet)
+    markdown = render_markdown(packet)
+    assert "AI Infra Evidence Packet" in markdown
+    assert "Release Review Summary" in markdown
 
 
 def test_build_evidence_packet_includes_optional_openai_compatible_section(tmp_path: Path) -> None:
@@ -229,3 +255,100 @@ def test_strict_mode_rejects_missing_artifacts(tmp_path: Path) -> None:
     packet = build_evidence_packet(tmp_path, strict=False)
     assert packet["summary"]["missing_artifact_count"] == 1
     assert packet["sections"]["eval"]["status"] == "partial"
+    assert packet["release_review"]["gate"] == "incomplete"
+
+
+def test_release_review_passes_when_required_evidence_is_complete(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path)
+    set_eval_recommendation(tmp_path, "approve")
+
+    packet = build_evidence_packet(tmp_path, strict=True)
+    review = packet["release_review"]
+
+    assert review["gate"] == "pass"
+    assert review["smoke_status"] == "pass"
+    assert review["gateway_status"] == "pass"
+    assert review["inference_status"] == "pass"
+    assert review["eval_recommendation"] == "approve"
+    assert review["finetune_lineage_status"] == "pass"
+    assert review["evidence_completeness"] == "complete"
+    assert review["known_risks"] == []
+
+
+def test_release_review_blocks_eval_regression(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path)
+    set_eval_recommendation(tmp_path, "block", verdict="regressed")
+
+    packet = build_evidence_packet(tmp_path, strict=True)
+
+    assert packet["release_review"]["gate"] == "block"
+    assert packet["release_review"]["eval_recommendation"] == "block"
+    assert any("eval" in item.lower() for item in packet["release_review"]["known_risks"])
+
+
+def test_release_review_blocks_unhealthy_serving_evidence(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path)
+    set_eval_recommendation(tmp_path, "approve")
+    write_json(tmp_path / "serving" / "inference_health.json", {"status": "unhealthy", "engine": "mock"})
+
+    packet = build_evidence_packet(tmp_path, strict=True)
+    review = packet["release_review"]
+
+    assert review["gate"] == "block"
+    assert review["smoke_status"] == "block"
+    assert review["inference_status"] == "block"
+    assert any("inference" in item.lower() for item in review["known_risks"])
+
+
+def test_release_review_marks_missing_eval_evidence_incomplete(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path)
+    (tmp_path / "eval" / "compare.json").unlink()
+
+    packet = build_evidence_packet(tmp_path, strict=False)
+    review = packet["release_review"]
+
+    assert review["gate"] == "incomplete"
+    assert review["eval_recommendation"] == "missing"
+    assert review["evidence_completeness"] == "incomplete"
+    assert any("eval" in item.lower() for item in review["next_actions"])
+
+
+def test_release_review_marks_missing_finetune_lineage_incomplete(tmp_path: Path) -> None:
+    create_smoke_artifacts(tmp_path)
+    set_eval_recommendation(tmp_path, "approve")
+    (tmp_path / "finetune" / "exported" / "export_manifest.json").unlink()
+
+    packet = build_evidence_packet(tmp_path, strict=False)
+    review = packet["release_review"]
+
+    assert review["gate"] == "incomplete"
+    assert review["finetune_lineage_status"] == "incomplete"
+    assert review["evidence_completeness"] == "incomplete"
+    assert any("finetune" in item.lower() or "manifest" in item.lower() for item in review["known_risks"])
+
+
+def test_evidence_packet_does_not_echo_openai_compatible_secrets(tmp_path: Path) -> None:
+    secret = "sk-test-should-not-appear"
+    create_smoke_artifacts(tmp_path / "smoke")
+    create_openai_compatible_artifacts(tmp_path / "openai-compatible-smoke")
+    write_text(
+        tmp_path / "openai-compatible-smoke" / "non_stream_headers.txt",
+        f"HTTP/1.1 200 OK\nx-request-id: req_openai_adapter_1\nauthorization: Bearer {secret}\n",
+    )
+    write_json(
+        tmp_path / "openai-compatible-smoke" / "non_stream_response.json",
+        {
+            "choices": [{"message": {"content": f"[fake-openai] {secret}"}}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 7, "total_tokens": 10},
+        },
+    )
+
+    packet = build_evidence_packet(
+        tmp_path / "smoke",
+        openai_smoke_dir=tmp_path / "openai-compatible-smoke",
+        strict=True,
+    )
+    rendered = render_markdown(packet)
+
+    assert secret not in json.dumps(packet, ensure_ascii=False)
+    assert secret not in rendered

@@ -14,10 +14,11 @@
 最小切换方式：
 
 ```bash
-AI_INFRA_BACKEND=openai-compatible \
+INFERENCE_BACKEND=openai-compatible \
 OPENAI_COMPATIBLE_BASE_URL=http://localhost:8001/v1 \
 OPENAI_COMPATIBLE_API_KEY=local-dev-key \
-MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+OPENAI_COMPATIBLE_MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+OPENAI_COMPATIBLE_TIMEOUT_SECONDS=30 \
 PYTHON=.venv/bin/python make inference-serve
 ```
 
@@ -25,12 +26,13 @@ PYTHON=.venv/bin/python make inference-serve
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `AI_INFRA_BACKEND` | `mock` | `mock` 或 `openai-compatible` |
+| `INFERENCE_BACKEND` | `mock` | `mock` 或 `openai-compatible`，v0.2 推荐入口 |
 | `OPENAI_COMPATIBLE_BASE_URL` | 空 | 真实 backend 的 `/v1` base URL |
 | `OPENAI_COMPATIBLE_API_KEY` | 空 | 可选，发送到 upstream 的 Bearer token |
-| `MODEL` | `Qwen/Qwen2.5-0.5B-Instruct` | 对外暴露和转发给 upstream 的模型名 |
+| `OPENAI_COMPATIBLE_MODEL` | `Qwen/Qwen2.5-0.5B-Instruct` | 对外暴露和转发给 upstream 的模型名 |
+| `OPENAI_COMPATIBLE_TIMEOUT_SECONDS` | `30` | adapter 请求 upstream 的超时时间 |
 
-仍然兼容已有的 `INFERENCE_ENGINE__TYPE`、`INFERENCE_ENGINE__BASE_URL` 等配置；上面的变量只是给根目录 quickstart 和迁移实验提供更直观入口。
+仍然兼容已有的 `INFERENCE_ENGINE__TYPE`、`INFERENCE_ENGINE__BASE_URL` 等配置，也保留旧的 `AI_INFRA_BACKEND` 和 `MODEL`。如果新旧变量同时存在，推荐的新变量优先。
 
 ## Health / config check
 
@@ -77,7 +79,7 @@ adapter 会把请求转发到：
 - inference metrics
 - OpenAI-compatible response shape
 
-如果 upstream 返回 `500`、连接失败或响应结构异常，inference-service 会把它映射成结构化 `502`，并在 events 里记录 `engine_error`。
+如果 upstream 返回 `500`、连接失败或响应结构异常，inference-service 会把它映射成结构化 `502`，并在 events 里记录 `engine_error`。如果 upstream 返回 `401/403`，adapter 会记录为 `upstream_authentication_failed`；如果请求超时，会记录为 `upstream_timeout`。错误消息只保留错误类别和 HTTP 状态，不回显 API key。
 
 ## Streaming
 
@@ -107,12 +109,13 @@ curl -sN -X POST http://localhost:8000/v1/chat/completions \
 
 | 能力 | 当前状态 | 生产系统差距 |
 | --- | --- | --- |
-| backend switch | `AI_INFRA_BACKEND=mock|openai-compatible` | 多 backend pool、灰度和动态配置 |
+| backend switch | `INFERENCE_BACKEND=mock|openai-compatible` | 多 backend pool、灰度和动态配置 |
 | auth to upstream | Bearer token | key rotation、secret manager、per-tenant key |
 | non-streaming | 已转发并映射 usage | 更完整错误 taxonomy 和 retry 策略 |
 | streaming | 最小 SSE 透传 | backpressure、partial usage、client disconnect |
 | events | 保留 request id 和 engine error | trace/span、upstream latency breakdown |
 | metrics | 保留当前学习型 counters | Prometheus labels、histogram、SLO |
+| timeout | `OPENAI_COMPATIBLE_TIMEOUT_SECONDS` | connect/read/write timeout、retry budget、circuit breaker |
 
 ## 验证路径
 
@@ -140,12 +143,15 @@ PYTHON=.venv/bin/python make openai-compatible-smoke
 手动真实 backend 验证：
 
 ```bash
-AI_INFRA_BACKEND=openai-compatible \
+INFERENCE_BACKEND=openai-compatible \
 OPENAI_COMPATIBLE_BASE_URL=http://localhost:8001/v1 \
 OPENAI_COMPATIBLE_API_KEY=local-dev-key \
-MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+OPENAI_COMPATIBLE_MODEL=Qwen/Qwen2.5-0.5B-Instruct \
+OPENAI_COMPATIBLE_TIMEOUT_SECONDS=30 \
 PYTHON=.venv/bin/python make inference-serve
 ```
+
+如果跑完 `make openai-compatible-smoke` 后再执行 `make infra-evidence`，证据包会加入 `openai_compatible` section，并在 `Release Review Summary` 中保留默认路径的发版判断。OpenAI-compatible evidence 是进阶证据，不会让默认 Quickstart 变成必须依赖真实 key。
 
 继续阅读：
 

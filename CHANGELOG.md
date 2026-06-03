@@ -10,6 +10,10 @@
 - 发布后维护项会记录在这里。
 - 同步 README、发布文档、issue 模板和 AI 工具入口中的公开发布状态，反映 `v0.1.0-learning-site` release、首批 GitHub issues 与自定义 labels 已经落地。
 - 新增 `make live-site-check`，用于在 GitHub Pages 部署后检查线上核心页面、`sitemap.xml`、`llms.txt`、OG 图、release 和 Good First Issues 入口。
+- 将证据包扩展为包含 `release_review`，把 smoke health、eval recommendation、finetune lineage、缺失证据和下一步动作汇总成 `pass / warn / block / incomplete`。
+- OpenAI-compatible adapter 新增 v0.2 环境变量别名：`INFERENCE_BACKEND`、`OPENAI_COMPATIBLE_MODEL`、`OPENAI_COMPATIBLE_TIMEOUT_SECONDS`，同时保留 `AI_INFRA_BACKEND` 和 `MODEL` 兼容路径。
+- 细化 upstream 401/403 和 timeout 的 adapter 错误语义，避免真实 key 出现在错误消息或 evidence packet 中。
+- 将开发依赖 `ruff` 下限从 `>=0.15.14` 更新到 `>=0.15.15`，用于处理 Dependabot python-dev-dependencies patch 更新。
 
 ## v0.1.0-learning-site - 2026-05-31
 

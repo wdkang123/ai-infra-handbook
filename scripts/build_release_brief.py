@@ -33,7 +33,8 @@ def build_release_brief(
     validation = build_validation_summary(inventory, evidence)
     eval_release_recommendation = get_nested(evidence, ["summary", "release_recommendation"])
     eval_release_gate = build_eval_release_gate(eval_release_recommendation)
-    public_release_gate = build_public_release_gate(validation, eval_release_gate)
+    release_review = build_release_review_gate(evidence)
+    public_release_gate = build_public_release_gate(validation, eval_release_gate, release_review)
     if strict:
         errors = validation_errors(validation)
         if errors:
@@ -56,6 +57,8 @@ def build_release_brief(
             "missing_evidence_artifacts": get_nested(evidence, ["summary", "missing_artifact_count"], 0),
             "eval_release_recommendation": eval_release_recommendation,
             "eval_release_gate": eval_release_gate["gate"],
+            "release_review_gate": release_review["gate"],
+            "evidence_completeness": release_review["evidence_completeness"],
             "public_release_gate": public_release_gate["gate"],
             "finetune_export_status": get_nested(evidence, ["summary", "finetune_export_status"]),
         },
@@ -63,6 +66,7 @@ def build_release_brief(
         "runtime_evidence": build_runtime_evidence_summary(evidence),
         "validation": validation,
         "release_gate": {
+            "evidence_review": release_review,
             "eval": eval_release_gate,
             "public": public_release_gate,
         },
@@ -176,11 +180,54 @@ def build_eval_release_gate(recommendation: str | None) -> dict[str, Any]:
     }
 
 
-def build_public_release_gate(validation: dict[str, Any], eval_gate: dict[str, Any]) -> dict[str, Any]:
+def build_release_review_gate(evidence: dict[str, Any]) -> dict[str, Any]:
+    review = evidence.get("release_review") or {}
+    gate = review.get("gate") or get_nested(evidence, ["summary", "release_review_gate"]) or "unknown"
+    evidence_completeness = (
+        review.get("evidence_completeness") or get_nested(evidence, ["summary", "evidence_completeness"]) or "unknown"
+    )
+    known_risks = review.get("known_risks") or []
+    next_actions = review.get("next_actions") or []
+    reasons: list[str] = []
+    if gate == "pass":
+        reasons.append("Evidence packet release review passed for the learning smoke evidence.")
+    elif gate == "warn":
+        reasons.append("Evidence packet release review has warnings that require maintainer review.")
+    elif gate == "block":
+        reasons.append("Evidence packet release review blocks this release evidence.")
+    elif gate == "incomplete":
+        reasons.append("Evidence packet release review is incomplete; required evidence must be regenerated or fixed.")
+    else:
+        reasons.append("Evidence packet release review is missing or unknown; require manual review.")
+    reasons.extend(str(item) for item in known_risks)
+    return {
+        "gate": gate,
+        "evidence_completeness": evidence_completeness,
+        "known_risks": known_risks,
+        "next_actions": next_actions,
+        "reasons": reasons,
+    }
+
+
+def build_public_release_gate(
+    validation: dict[str, Any],
+    eval_gate: dict[str, Any],
+    release_review: dict[str, Any],
+) -> dict[str, Any]:
     reasons: list[str] = []
     validation_issues = validation_errors(validation)
     if validation_issues:
         reasons.extend(validation_issues)
+
+    release_review_gate = release_review["gate"]
+    if release_review_gate == "block":
+        reasons.extend(release_review["reasons"])
+        if eval_gate["gate"] == "block":
+            reasons.extend(eval_gate["reasons"])
+        return {"gate": "block", "reasons": reasons}
+    if release_review_gate in {"incomplete", "unknown"}:
+        reasons.extend(release_review["reasons"])
+        return {"gate": "block", "reasons": reasons}
 
     eval_gate_value = eval_gate["gate"]
     if eval_gate_value == "block":
@@ -190,11 +237,16 @@ def build_public_release_gate(validation: dict[str, Any], eval_gate: dict[str, A
         return {"gate": "block", "reasons": reasons}
     if eval_gate_value == "warn":
         reasons.extend(eval_gate["reasons"])
+        if release_review_gate == "warn":
+            reasons.extend(release_review["reasons"])
+        return {"gate": "warn", "reasons": reasons}
+    if release_review_gate == "warn":
+        reasons.extend(release_review["reasons"])
         return {"gate": "warn", "reasons": reasons}
     return {
         "gate": "pass",
         "reasons": [
-            "Release brief validation passed and eval comparison did not raise a warning or block signal.",
+            "Release brief validation passed, evidence review passed, and eval comparison did not raise a warning or block signal.",
         ],
     }
 
@@ -244,6 +296,18 @@ def build_runtime_evidence_summary(evidence: dict[str, Any]) -> dict[str, Any]:
     openai_compatible = sections.get("openai_compatible") or {}
     return {
         "available_sections": get_nested(evidence, ["summary", "available_sections"], []),
+        "release_review": {
+            "gate": get_nested(
+                evidence, ["release_review", "gate"], get_nested(evidence, ["summary", "release_review_gate"])
+            ),
+            "evidence_completeness": get_nested(
+                evidence,
+                ["release_review", "evidence_completeness"],
+                get_nested(evidence, ["summary", "evidence_completeness"]),
+            ),
+            "known_risks": get_nested(evidence, ["release_review", "known_risks"], []),
+            "next_actions": get_nested(evidence, ["release_review", "next_actions"], []),
+        },
         "release_recommendation": get_nested(evidence, ["summary", "release_recommendation"]),
         "release_gate": build_eval_release_gate(get_nested(evidence, ["summary", "release_recommendation"]))["gate"],
         "finetune_export_status": get_nested(evidence, ["summary", "finetune_export_status"]),
@@ -316,6 +380,8 @@ def render_markdown(brief: dict[str, Any]) -> str:
         f"- Evidence sections: `{summary['evidence_sections']}`",
         f"- Eval release recommendation: `{summary['eval_release_recommendation']}`",
         f"- Eval release gate: `{summary['eval_release_gate']}`",
+        f"- Evidence review gate: `{summary['release_review_gate']}`",
+        f"- Evidence completeness: `{summary['evidence_completeness']}`",
         f"- Public release gate: `{summary['public_release_gate']}`",
         f"- Finetune export status: `{summary['finetune_export_status']}`",
         "",
@@ -343,6 +409,7 @@ def render_markdown(brief: dict[str, Any]) -> str:
             "",
             "| Gate | Value | Reasons |",
             "| --- | --- | --- |",
+            f"| Evidence review | `{release_gate['evidence_review']['gate']}` | {'; '.join(release_gate['evidence_review']['reasons'])} |",
             f"| Eval | `{release_gate['eval']['gate']}` | {'; '.join(release_gate['eval']['reasons'])} |",
             f"| Public | `{release_gate['public']['gate']}` | {'; '.join(release_gate['public']['reasons'])} |",
         ]
@@ -380,6 +447,8 @@ def render_markdown(brief: dict[str, Any]) -> str:
             "## Runtime Evidence",
             "",
             f"- Available sections: `{', '.join(evidence['available_sections'])}`",
+            f"- Evidence review gate: `{evidence['release_review']['gate']}`",
+            f"- Evidence completeness: `{evidence['release_review']['evidence_completeness']}`",
             f"- Serving status: `{evidence['serving_gateway']['status']}`",
             f"- Gateway status codes: `{evidence['serving_gateway']['gateway_status_code_counts']}`",
             f"- Eval task: `{evidence['eval']['task']}`",

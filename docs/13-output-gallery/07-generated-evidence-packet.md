@@ -106,24 +106,55 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 - eval 的 release recommendation
 - finetune export status
 - OpenAI-compatible adapter 证据是否已采集
+- release review gate 和 evidence completeness
 
 ## 15 分钟读法
 
 如果你刚生成了一份证据包，不需要从头读完整 JSON。可以按这个顺序看：
 
-1. 先看 `summary`，确认本轮证据是否完整。
-2. 再看 `missing_artifacts`，确认有没有关键缺口。
-3. 看 `serving_gateway.health`，确认两个服务是否都健康。
-4. 看 `serving_gateway.events`，确认请求和失败是否有 timeline。
-5. 看 `eval.comparison.release_recommendation`，确认质量判断建议。
-6. 看 `eval.sample_analysis`，确认样本级风险。
-7. 看 `finetune.export.status` 和 `finetune.export.lineage`，确认训练产物来源。
-8. 最后打开 Markdown 摘要，看它是否足够贴进 PR 或学习复盘。
-9. 如果有 `openai_compatible` section，再确认 adapter 响应、events 和 metrics 是否一致。
+1. 先看 `release_review.gate`，确认本轮证据是 `pass`、`warn`、`block` 还是 `incomplete`。
+2. 看 `release_review.known_risks` 和 `release_review.next_actions`，确认要补证据还是要修问题。
+3. 再看 `summary`，确认 section 数量和缺失文件数量。
+4. 看 `missing_artifacts`，确认有没有关键缺口。
+5. 看 `serving_gateway.health`，确认两个服务是否都健康。
+6. 看 `serving_gateway.events`，确认请求和失败是否有 timeline。
+7. 看 `eval.comparison.release_recommendation`，确认质量判断建议。
+8. 看 `eval.sample_analysis`，确认样本级风险。
+9. 看 `finetune.export.status` 和 `finetune.export.lineage`，确认训练产物来源。
+10. 最后打开 Markdown 摘要，看它是否足够贴进 PR 或学习复盘。
+11. 如果有 `openai_compatible` section，再确认 adapter 响应、events 和 metrics 是否一致。
 
 这几步能让你快速判断：这份 evidence packet 是可以用于公开复盘，还是只能作为本地调试材料。
 
 ## 关键字段怎么看
+
+### Release Review Summary
+
+`release_review` 是这轮新增的聚合层。它不会替你做生产发布决定，但会把最容易被忽略的证据缺口摆到前面。
+
+重点看：
+
+- `gate`
+- `smoke_status`
+- `gateway_status`
+- `inference_status`
+- `eval_recommendation`
+- `eval_gate`
+- `finetune_lineage_status`
+- `evidence_completeness`
+- `known_risks`
+- `next_actions`
+
+读法：
+
+| gate | 含义 | 应该怎么处理 |
+| --- | --- | --- |
+| `pass` | serving/gateway 健康，eval approve，finetune lineage 完整，关键证据齐全 | 可以用于学习复盘或 release brief，但仍不是生产上线许可 |
+| `warn` | 证据齐全，但 eval 要 review，或某个非阻断信号需要人工判断 | 先读 `known_risks`，在 PR 或复盘中写清楚风险 |
+| `block` | smoke health 或 eval regression 明确阻断 | 先修问题，不要把这份证据当成可发布材料 |
+| `incomplete` | eval、finetune manifest 或关键 smoke 证据缺失 | 先补跑命令或修 artifact 生成，再谈结论 |
+
+工程判断：`release_review` 故意把 `incomplete` 和 `warn` 分开。`warn` 表示证据存在但需要人判断；`incomplete` 表示证据本身不足。公开学习项目最常见的误区，是把“没有看到失败”当成“可以通过”。这个字段就是为了防止 silent pass。
 
 ### Serving / Gateway
 
@@ -221,7 +252,7 @@ PYTHON=.venv/bin/python scripts/build_evidence_packet.py \
 | --- | --- | --- |
 | Partial | 有 section 缺失或 missing artifacts 较多 | 本地排障 |
 | Complete | Serving/Gateway、Eval、Finetune 三类证据齐全 | PR 复盘、学习记录 |
-| Review-ready | 证据齐全，Markdown 摘要能说明结论和边界 | 公开演示、Capstone、release brief |
+| Review-ready | `release_review.gate` 不是 `incomplete`，Markdown 摘要能说明结论和边界 | 公开演示、Capstone、release brief |
 
 如果目标是公开分享，至少要达到 Complete；如果要做首发 release 或正式演示，最好达到 Review-ready。
 

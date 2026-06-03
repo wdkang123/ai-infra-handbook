@@ -135,6 +135,13 @@ class OpenAICompatibleEngine:
             )
         except httpx.HTTPStatusError as exc:
             raise self._status_error(exc) from exc
+        except httpx.TimeoutException as exc:
+            raise EngineError(
+                "Upstream engine request timed out",
+                status_code=502,
+                error_type="bad_gateway_error",
+                code="upstream_timeout",
+            ) from exc
         except httpx.HTTPError as exc:
             raise EngineError(f"Upstream engine request failed: {exc}") from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:
@@ -167,6 +174,13 @@ class OpenAICompatibleEngine:
                     )
         except httpx.HTTPStatusError as exc:
             raise self._status_error(exc) from exc
+        except httpx.TimeoutException as exc:
+            raise EngineError(
+                "Upstream engine stream timed out",
+                status_code=502,
+                error_type="bad_gateway_error",
+                code="upstream_timeout",
+            ) from exc
         except httpx.HTTPError as exc:
             raise EngineError(f"Upstream engine stream failed: {exc}") from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:
@@ -194,6 +208,13 @@ class OpenAICompatibleEngine:
 
     def _status_error(self, exc: httpx.HTTPStatusError) -> EngineError:
         status_code = exc.response.status_code
+        if status_code in {401, 403}:
+            return EngineError(
+                f"Upstream engine authentication failed (HTTP {status_code})",
+                status_code=502,
+                error_type="bad_gateway_error",
+                code="upstream_authentication_failed",
+            )
         return EngineError(
             f"Upstream engine returned HTTP {status_code}",
             status_code=502,

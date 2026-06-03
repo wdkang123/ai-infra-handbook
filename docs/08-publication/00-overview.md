@@ -171,6 +171,7 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 - v0.1 release notes 草稿
 - 20 个 starter issues
 - v0.1.0 release notes 正式稿
+- v0.2 公开增长路线图
 - 社区贡献路径、First PR Playbook、公开数据与证据规范、维护者 Triage 节奏
 - 15 分钟 Quickstart
 - 首发运营包生成器
@@ -180,7 +181,7 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 - Dependabot weekly grouped updates
 - 支持手动触发和文档相关 push 自动发布的 GitHub Pages workflow
 
-当前远端状态也已经进入公开增长态：`v0.1.0-learning-site` GitHub Release 已发布，首批 #9 到 #16 good first issues 已从 launch pack 落地，自定义 labels 已经创建，后续可以把读者反馈继续滚动拆成 FAQ、lab、output evidence 和 migration 任务。
+当前远端状态也已经进入公开增长态：`v0.1.0-learning-site` GitHub Release 已发布，首批 #9 到 #16 good first issues 已从 launch pack 落地，自定义 labels 已经创建。下一阶段按 [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap) 推进：优先 real backend、observability、eval gate 和 community feedback 的小任务，而不是继续无节制增加大目录。
 
 ## 推荐发布顺序
 
@@ -218,6 +219,7 @@ Issue template 和 bot 配置不要引用仓库里不存在的 labels。
 - [GitHub 仓库设置建议](/08-publication/04-repository-settings)
 - [自动生成路线图包](/08-publication/05-generated-roadmap-pack)
 - [公开仓库卫生规范](/08-publication/06-public-repo-hygiene)
+- [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap)
 - [依赖维护与 Bot PR 处理](/08-publication/07-dependency-maintenance)
 - [维护节奏与运营清单](/08-publication/08-maintainer-rhythm)
 - [Issue 分类与标签策略](/08-publication/09-issue-triage-and-labels)

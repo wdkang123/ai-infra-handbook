@@ -36,6 +36,7 @@ def build_evidence_packet(
 
     collected_sections = [name for name, section in sections.items() if section["status"] != "not_collected"]
     available_sections = [name for name in collected_sections if sections[name]["status"] == "available"]
+    release_review = build_release_review(sections, missing)
     return {
         "report_type": "ai_infra_evidence_packet",
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -51,7 +52,10 @@ def build_evidence_packet(
             "release_recommendation": sections["eval"].get("release_recommendation"),
             "finetune_export_status": sections["finetune"].get("export_status"),
             "openai_compatible_status": sections["openai_compatible"].get("status"),
+            "release_review_gate": release_review["gate"],
+            "evidence_completeness": release_review["evidence_completeness"],
         },
+        "release_review": release_review,
         "sections": sections,
         "missing_artifacts": missing,
         "review_prompts": [
@@ -430,6 +434,178 @@ def http_status_code(headers_text: str) -> int | None:
     return None
 
 
+def build_release_review(sections: dict[str, dict[str, Any]], missing: list[dict[str, str]]) -> dict[str, Any]:
+    serving = sections["serving_gateway"]
+    eval_section = sections["eval"]
+    finetune = sections["finetune"]
+    openai = sections["openai_compatible"]
+    known_risks: list[str] = []
+    next_actions: list[str] = []
+
+    inference_status = health_gate(serving["health"].get("inference_status"))
+    gateway_status = health_gate(serving["health"].get("gateway_status"))
+    upstream_services = serving["health"].get("gateway_upstream_services", {})
+    unhealthy_upstreams = sorted(name for name, status in upstream_services.items() if status != "healthy")
+    if unhealthy_upstreams:
+        gateway_status = "block"
+        known_risks.append(
+            "Gateway health reports unhealthy upstream services: " + ", ".join(unhealthy_upstreams) + "."
+        )
+        next_actions.append("Check gateway upstream health and rerun PYTHON=.venv/bin/python make infra-smoke.")
+
+    smoke_status = combine_component_statuses([inference_status, gateway_status])
+    if serving["status"] != "available":
+        smoke_status = downgrade_to_incomplete(smoke_status)
+        known_risks.append("Serving or gateway smoke evidence is partial; request evidence may not be reproducible.")
+        next_actions.append("Regenerate serving evidence with PYTHON=.venv/bin/python make infra-smoke.")
+    if inference_status == "block":
+        known_risks.append("Inference health is not healthy, so release evidence cannot prove the request path.")
+        next_actions.append("Inspect .tmp/smoke/serving/inference_health.json and inference service logs.")
+    if gateway_status == "block":
+        known_risks.append("Gateway health is not healthy, so routing and request-id evidence cannot be trusted.")
+        next_actions.append("Inspect .tmp/smoke/serving/gateway_health.json and gateway service logs.")
+
+    eval_recommendation = eval_section.get("release_recommendation") or "missing"
+    eval_status = eval_recommendation_gate(eval_recommendation)
+    if eval_section["status"] != "available" or eval_status == "incomplete":
+        eval_status = "incomplete"
+        eval_recommendation = "missing"
+        known_risks.append("Eval comparison evidence is missing or partial; release recommendation is incomplete.")
+        next_actions.append("Regenerate eval evidence and inspect .tmp/smoke/eval/compare.json.")
+    elif eval_status == "block":
+        known_risks.append("Eval recommendation is block; treat this as a release-stopping regression.")
+        next_actions.append("Review .tmp/smoke/eval/compare.md and fix the failing task before release.")
+    elif eval_status == "warn":
+        known_risks.append("Eval recommendation asks for review; do not treat this evidence as a clean pass.")
+        next_actions.append("Read eval release reasons and decide whether the change needs more samples or fixes.")
+
+    finetune_lineage_status = finetune_lineage_gate(finetune)
+    if finetune_lineage_status == "incomplete":
+        known_risks.append("Finetune export manifest or lineage fields are incomplete.")
+        next_actions.append(
+            "Regenerate finetune evidence and inspect .tmp/smoke/finetune/exported/export_manifest.json."
+        )
+    elif finetune_lineage_status == "warn":
+        known_risks.append("Finetune export did not report success; lineage should be reviewed before sharing.")
+        next_actions.append("Inspect finetune export status and rerun the export step if needed.")
+
+    if openai["status"] == "partial":
+        known_risks.append(
+            "OpenAI-compatible adapter smoke evidence is partial; optional real-backend evidence is not reliable."
+        )
+        next_actions.append(
+            "Rerun PYTHON=.venv/bin/python make openai-compatible-smoke if this PR changes adapter behavior."
+        )
+
+    evidence_completeness = "complete"
+    required_section_statuses = [serving["status"], eval_section["status"], finetune["status"]]
+    if missing or any(status != "available" for status in required_section_statuses):
+        evidence_completeness = "incomplete"
+    if "incomplete" in {smoke_status, eval_status, finetune_lineage_status}:
+        evidence_completeness = "incomplete"
+
+    gate = release_gate(
+        smoke_status=smoke_status,
+        eval_status=eval_status,
+        finetune_lineage_status=finetune_lineage_status,
+        evidence_completeness=evidence_completeness,
+    )
+    return {
+        "gate": gate,
+        "smoke_status": smoke_status,
+        "gateway_status": gateway_status,
+        "inference_status": inference_status,
+        "eval_recommendation": eval_recommendation,
+        "eval_gate": eval_status,
+        "finetune_lineage_status": finetune_lineage_status,
+        "evidence_completeness": evidence_completeness,
+        "known_risks": known_risks,
+        "next_actions": dedupe_preserving_order(next_actions),
+    }
+
+
+def health_gate(status: Any) -> str:
+    if status == "healthy":
+        return "pass"
+    if status in (None, ""):
+        return "incomplete"
+    return "block"
+
+
+def eval_recommendation_gate(recommendation: Any) -> str:
+    normalized = str(recommendation or "").lower()
+    if normalized in {"approve", "pass", "promote"}:
+        return "pass"
+    if normalized in {"review", "warn", "warning"}:
+        return "warn"
+    if normalized == "block":
+        return "block"
+    return "incomplete"
+
+
+def finetune_lineage_gate(finetune: dict[str, Any]) -> str:
+    if finetune["status"] != "available":
+        return "incomplete"
+    export = finetune["export"]
+    if not export.get("status"):
+        return "incomplete"
+    if export.get("status") != "success":
+        return "warn"
+    lineage = export.get("lineage", {})
+    required_fields = [
+        "source_checkpoint",
+        "training_method",
+        "training_model",
+        "dataset_id",
+        "dataset_version",
+    ]
+    if any(not lineage.get(field) for field in required_fields):
+        return "incomplete"
+    return "pass"
+
+
+def combine_component_statuses(statuses: list[str]) -> str:
+    if "block" in statuses:
+        return "block"
+    if "incomplete" in statuses:
+        return "incomplete"
+    if "warn" in statuses:
+        return "warn"
+    return "pass"
+
+
+def downgrade_to_incomplete(status: str) -> str:
+    return status if status == "block" else "incomplete"
+
+
+def release_gate(
+    *,
+    smoke_status: str,
+    eval_status: str,
+    finetune_lineage_status: str,
+    evidence_completeness: str,
+) -> str:
+    statuses = [smoke_status, eval_status, finetune_lineage_status]
+    if "block" in statuses:
+        return "block"
+    if evidence_completeness == "incomplete" or "incomplete" in statuses:
+        return "incomplete"
+    if "warn" in statuses:
+        return "warn"
+    return "pass"
+
+
+def dedupe_preserving_order(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in items:
+        if item in seen:
+            continue
+        seen.add(item)
+        result.append(item)
+    return result
+
+
 def header_value(headers_text: str, name: str) -> str | None:
     prefix = f"{name.lower()}:"
     for line in headers_text.splitlines():
@@ -456,9 +632,39 @@ def render_markdown(packet: dict[str, Any]) -> str:
         f"- Available sections: `{', '.join(packet['summary']['available_sections'])}`",
         f"- Missing artifacts: `{packet['summary']['missing_artifact_count']}`",
         "",
-        "## Serving / Gateway",
+        "## Release Review Summary",
         "",
     ]
+    review = packet["release_review"]
+    lines.extend(
+        [
+            "| Signal | Status |",
+            "| --- | --- |",
+            f"| Gate | `{review['gate']}` |",
+            f"| Smoke | `{review['smoke_status']}` |",
+            f"| Gateway | `{review['gateway_status']}` |",
+            f"| Inference | `{review['inference_status']}` |",
+            f"| Eval recommendation | `{review['eval_recommendation']}` |",
+            f"| Eval gate | `{review['eval_gate']}` |",
+            f"| Finetune lineage | `{review['finetune_lineage_status']}` |",
+            f"| Evidence completeness | `{review['evidence_completeness']}` |",
+            "",
+        ]
+    )
+    if review["known_risks"]:
+        lines.extend(["Known risks:", ""])
+        lines.extend(f"- {risk}" for risk in review["known_risks"])
+        lines.append("")
+    if review["next_actions"]:
+        lines.extend(["Next actions:", ""])
+        lines.extend(f"- {action}" for action in review["next_actions"])
+        lines.append("")
+    lines.extend(
+        [
+            "## Serving / Gateway",
+            "",
+        ]
+    )
     serving = sections["serving_gateway"]
     lines.extend(
         [
