@@ -87,11 +87,46 @@
 - evidence packet: `.tmp/evidence/evidence_packet.md`
 ```
 
+如果本轮跑过 evidence packet，也可以补一个 release review 摘要：
+
+```markdown
+## Release Review
+
+- gate: `warn`
+- eval recommendation: `review`
+- evidence completeness: `complete`
+- known risk: eval needs manual review before public release
+- next action: inspect `compare.md` and `sample_analysis.json`
+```
+
+这些字段可以公开，因为它们描述的是学习型验证状态，而不是用户内容。不要把整份 events、真实 prompt、真实 token usage 明细或本地日志原样贴上来。更好的写法是保留结构和结论：
+
+```text
+event_summary: gateway accepted request, upstream returned 502, fallback was not used
+prompt_summary: toy request asking the mock model to explain gateway timeout
+```
+
 不要贴真实 key、真实 prompt、真实用户输出。需要说明内容时，写脱敏摘要：
 
 ```text
 prompt_summary: "toy request asking the mock model to explain gateway timeout"
 ```
+
+## `.tmp/` 目录不要直接提交
+
+`.tmp/` 下的 smoke、release、roadmap、launch 和 evidence 产物适合本地复盘，不适合直接加入 PR。
+
+原因有三个：
+
+- 它可能包含本机路径、端口、时间戳或临时调试信息。
+- 它是生成物，容易和当前代码状态漂移。
+- reviewer 真正需要的是摘要、关键字段和验证命令，不是整包临时文件。
+
+推荐做法：
+
+1. 在 PR 描述里贴 evidence packet 摘要。
+2. 在文档中只放脱敏后的片段。
+3. 如果某个输出值得长期保留，把它整理到 output gallery、failure case 或 lab 页面，而不是提交 `.tmp/` 原始产物。
 
 ## 发现误提交怎么办
 

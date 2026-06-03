@@ -213,6 +213,34 @@ Markdown 产物适合直接人工阅读和复核。
 
 首批 issue 不要太多。3 到 6 条通常更好：足够说明项目欢迎贡献，又不会制造一堆没人维护的任务。
 
+## 从 issue 草稿到 PR 证据
+
+`github-issues/*.md` 里的 issue 草稿不是简单待办清单。每一条都应该能引导贡献者交付一个可验证的小闭环：
+
+```text
+issue 背景 -> 要改的文件 -> 验收标准 -> 验证命令 -> PR evidence
+```
+
+维护者创建 issue 前，建议再补两类信息：
+
+- 这条 issue 对学习者有什么帮助：跑通、看懂、复盘、迁移，还是贡献流程本身。
+- PR 里应该贴什么证据：docs-quality 输出、request id、events、metrics、eval report、manifest、`release_review.gate` 或 launch pack 生成结果。
+
+示例：
+
+```text
+Learning value:
+读者能亲手构造 eval regression，并看到 release_review.gate 从 warn 变成 block。
+
+Expected PR evidence:
+- PYTHON=.venv/bin/python make docs-quality
+- release_review.gate example: block
+- compare.md / sample_analysis.json path
+- no .tmp/ raw artifacts committed
+```
+
+这样 issue 才会从“请补一页文档”变成“请补一个能被别人验证的学习动作”。公开项目的第一批贡献质量，往往由这些 issue 草稿决定。
+
 ## 如何使用生成结果
 
 推荐流程：

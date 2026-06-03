@@ -178,11 +178,23 @@ PYTHON=.venv/bin/python make launch-pack
 - 改了什么
 - 如何验证
 - evidence packet 的 `release_review.gate`，如果本轮改到运行链路
+- 对应的 request id、events、metrics、eval report、manifest 或 evidence packet 摘要，如果本轮改到可运行路径
+- 主要 known risk 和 next action，尤其是 `warn`、`block` 或 `incomplete` 时
 - 是否影响学习路径或文档导航
 
 如果只是修 typo，也可以保持很小的 PR。
 
 第一次贡献可以按 [First PR Playbook](./docs/community/01-first-pr-playbook.md) 选择 docs-only、code-only 或 cross-service 验证路径。提交输出证据、截图、toy data、manifest 或 evidence packet 前，请先按 [公开数据与证据规范](./docs/community/02-safe-data-and-evidence.md) 脱敏。
+
+不要直接提交 `.tmp/` 原始产物。请把关键字段整理进 PR 描述或文档示例；如果某个输出值得长期保留，把它整理成 output gallery、failure case 或 lab。
+
+如果你想从一个小任务开始，可以先运行：
+
+```bash
+PYTHON=.venv/bin/python make launch-pack
+```
+
+然后查看 `.tmp/launch/github-issues/*.md`。这些文件是维护者可复制到 GitHub 的 issue 草稿，也可以帮助你理解一个适合贡献的任务应该如何写背景、验收标准和验证命令。
 
 ## 发布相关文件
 

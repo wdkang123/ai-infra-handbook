@@ -6,6 +6,16 @@
 
 - 
 
+## Change type
+
+Please check the closest match:
+
+- [ ] Docs-only: Markdown, navigation, homepage copy, examples, release notes
+- [ ] Lab / case study: reproducible command, expected output, troubleshooting path
+- [ ] Code-only: script, CLI, test, or one service internals
+- [ ] Cross-service: gateway / inference / eval / finetune behavior or evidence chain
+- [ ] Public release material: README, roadmap, launch pack, release brief, issue seeds
+
 ## Verification
 
 Please check the commands you ran:
@@ -28,14 +38,23 @@ Please check the commands you ran:
 
 ## Evidence
 
-- Request id, output file, report, manifest, screenshot, or command output:
--
-- Evidence packet path, if generated:
--
-- `release_review.gate`:
--
-- Known risk / next action from evidence packet:
--
+For docs-only changes, a short note plus `docs-quality` is usually enough. For lab, code, cross-service, release, or evidence-chain changes, please fill the fields that apply.
+
+```text
+request id:
+events:
+metrics:
+eval report:
+manifest:
+evidence packet:
+release_review.gate:
+release_review.eval_recommendation:
+release_review.evidence_completeness:
+known risk:
+next action:
+```
+
+Do not paste real API keys, bearer tokens, cookies, private endpoints, real user prompts, customer data, local absolute paths, or private logs.
 
 ## Learning impact
 
@@ -60,6 +79,7 @@ Please check the commands you ran:
 - [ ] No public-safety impact
 - [ ] Checked that examples are sanitized and use placeholders only
 - [ ] Checked that `tasks/` / `prompts/` changes do not include personal paths, real accounts, private endpoints, or real keys
+- [ ] Checked that evidence snippets use toy data or sanitized summaries
 
 ## Notes
 

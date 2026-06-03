@@ -34,6 +34,20 @@
 - 是否没有提交 `.env`、token、私钥、真实日志、真实用户数据、本机路径、模型权重或缓存
 - 是否在 PR 描述里写清楚 why、what、verification、evidence、learning impact
 
+## 先判断你的 PR 类型
+
+不要一上来把所有命令都跑一遍。先判断这次改动属于哪一类，再选择对应证据。
+
+| 类型 | 典型改动 | PR 里最该证明什么 |
+| --- | --- | --- |
+| Docs-only | Markdown、导航、首页文案、发布说明 | 页面能被构建，链接和入口没有漂移 |
+| Lab / case | 可复现命令、预期输出、失败排查 | 读者能按步骤触发现象并查到证据 |
+| Code-only | 脚本、CLI、测试、单服务逻辑 | 行为有测试覆盖，失败路径没有被掩盖 |
+| Cross-service | gateway / inference / eval / finetune 链路 | request id、events、metrics、report、manifest 能串起来 |
+| Public release | README、roadmap、launch pack、release brief、issue seeds | 公开口径、验证命令和协作入口一致 |
+
+工程判断：第一次贡献不需要证明“我理解了整个项目”。更好的目标是证明“这个小改动能被别人复现”。范围越小，证据越清楚，review 越容易。
+
 ## 三类验证路径
 
 ### Docs-only
@@ -94,6 +108,52 @@ PYTHON=.venv/bin/python make public-check
 - eval report 或 release recommendation
 - manifest 或 evidence packet 路径
 
+## Evidence packet 片段怎么贴
+
+如果本轮跑过 smoke、eval、finetune、adapter smoke 或 release brief，建议在 PR 里贴一个短 evidence packet 片段，而不是整份 `.tmp/` 目录。
+
+先生成证据包：
+
+```bash
+PYTHON=.venv/bin/python make infra-evidence
+```
+
+再从 `.tmp/evidence/evidence_packet.json` 或 `.tmp/evidence/evidence_packet.md` 摘出这些字段：
+
+```text
+request id:
+events:
+metrics:
+eval report:
+manifest:
+evidence packet:
+release_review.gate:
+release_review.eval_recommendation:
+release_review.evidence_completeness:
+known risk:
+next action:
+```
+
+示例：
+
+```text
+request id: req_smoke_gateway_001
+events: /events/requests/req_smoke_gateway_001
+metrics: gateway request total and upstream error counters checked
+eval report: .tmp/smoke/eval/compare.md
+manifest: .tmp/smoke/finetune/export_manifest.json
+evidence packet: .tmp/evidence/evidence_packet.md
+release_review.gate: warn
+release_review.eval_recommendation: review
+release_review.evidence_completeness: complete
+known risk: eval needs manual review before public release
+next action: inspect compare.md and sample_analysis.json
+```
+
+这个片段的作用不是炫耀“跑了很多命令”，而是让 reviewer 快速判断：证据是否完整，风险是否被承认，下一步是否明确。
+
+不要上传 `.tmp/` 原始目录，也不要贴真实 key、真实 prompt、真实用户数据、私有 endpoint 或本机绝对路径。需要展示内容时，用 toy data 或一句脱敏摘要。
+
 ## PR 描述模板
 
 可以直接复制下面的结构：
@@ -123,6 +183,9 @@ PYTHON=.venv/bin/python make public-check
 - eval report:
 - manifest:
 - evidence packet:
+- release_review.gate:
+- known risk:
+- next action:
 
 ## Learning impact
 

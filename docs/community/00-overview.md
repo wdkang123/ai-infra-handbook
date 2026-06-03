@@ -33,6 +33,19 @@
 - [失败案例手册](/11-case-studies/06-failure-case-playbook)：把真实卡点整理成症状、证据、定位、修复。
 - [生产迁移路线](/12-production-migration/00-overview)：补真实工具和当前学习边界的对照。
 
+## 从 issue seed 到第一个 PR
+
+如果你是第一次参与，建议按这条短路径走：
+
+1. 先跑 [15 分钟 Quickstart](/quickstart/15-minute-demo)，确认本地能看到 request id、events、metrics 和 evidence packet。
+2. 从 [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap) 或 `.tmp/launch/github-issues/*.md` 里选一个小 issue。
+3. 把 issue 范围缩到一个页面、一个 lab、一个脚本测试或一个证据片段。
+4. 改完后按 [First PR Playbook](/community/01-first-pr-playbook) 选择 docs-only、lab、code-only、cross-service 或 public release 验证路径。
+5. 在 PR 里贴短证据链：验证命令、关键输出、`release_review.gate`、known risk 和 next action。
+6. 提交前按 [公开数据与证据规范](/community/02-safe-data-and-evidence) 确认没有真实 key、真实 prompt、私有 endpoint、本机路径或 `.tmp/` 原始产物。
+
+工程判断：公开项目的好 issue 不一定大。一个能让读者少卡 20 分钟的 Quickstart 排障补充，一个能复现 `block` 的 eval 练习，一个能解释 metrics 变化的输出片段，都比一个没有验收标准的大迁移任务更适合第一批贡献。
+
 ## 贡献类型
 
 ### Docs
