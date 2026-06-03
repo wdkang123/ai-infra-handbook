@@ -11,6 +11,8 @@
 
 `scripts/build_roadmap_pack.py` 会读取 release brief 和 assessment pack，生成一份 JSON / Markdown 路线图包。它的目标不是替你自动创建 GitHub issue，而是把首批 issue 所需的标题、学习价值、范围、建议文件、验收标准、验证命令和 label 先整理好。
 
+从 v0.2 开始，roadmap pack 不只从测评模块生成“继续加深内容”的 issue，也会固定生成一组公开增长 issue：真实后端接入、observability 对照、eval release gate 和社区反馈闭环。这样上次写进 [v0.2 公开增长路线图](/08-publication/18-v0-2-roadmap) 的方向，会真实进入 `.tmp/roadmap/roadmap_pack.json` 和 `.tmp/launch/github-issues/*.md`，而不是停在文档里。
+
 如果你准备进入真正的 GitHub 首发阶段，可以再运行 [自动生成首发运营包](/08-publication/13-generated-launch-pack)。
 它会读取 roadmap pack，把 issue 种子整理成 starter issues，并把自定义标签规范化为新仓库默认可用的 GitHub labels。
 
@@ -101,6 +103,11 @@ publication_flow
 | `summary.roadmap_readiness` | `ready` 或 `review` | 判断是否适合整理首批公开 issue |
 | `summary.issue_seed_count` | issue 种子总数 | 判断首批任务池是否足够 |
 | `summary.module_issue_count` | 从测评模块生成的深挖 issue 数量 | 把学习薄弱点回流到文档和 lab |
+| `summary.v02_issue_count` | v0.2 公开增长 issue 数量 | 检查真实后端、观测、eval gate、社区反馈是否进入任务池 |
+| `summary.real_backend_issue_count` | 真实后端迁移 issue 数量 | 检查 OpenAI-compatible / vLLM 路线 |
+| `summary.observability_issue_count` | 观测迁移 issue 数量 | 检查 metrics / tracing 对照 |
+| `summary.eval_gate_issue_count` | eval gate issue 数量 | 检查 release_review / regression gate 任务 |
+| `summary.community_feedback_issue_count` | 社区反馈 issue 数量 | 检查 first-time contributor 和反馈闭环任务 |
 | `summary.launch_issue_count` | 横向发布任务数量 | 覆盖 FAQ、证据库、迁移指南和发布运营 |
 | `validation.ready_for_public_roadmap` | 是否通过路线图门禁 | 公开前的自动信号 |
 | `issue_seeds` | 可复制到 GitHub 的 issue 草稿 | 首批 good first issue、docs、lab、evidence 任务来源 |
@@ -137,6 +144,10 @@ publication_flow
 
 同时也会生成一组横向发布 issue：
 
+- v0.2 真实 backend issue：OpenAI-compatible 变量、auth/timeout 语义、vLLM follow-up lab
+- v0.2 observability issue：OTel GenAI tracing 映射、Prometheus/vLLM metrics 对照
+- v0.2 eval gate issue：`release_review` regression 案例、release brief warning、sample evidence gallery
+- v0.2 community issue：starter issue refresh、首批反馈闭环
 - 从测评薄弱点补 FAQ
 - 给证据库补更多脱敏输出和字段解释
 - 基于现有 OpenAI-compatible smoke 增加 vLLM adapter follow-up lab
@@ -144,7 +155,7 @@ publication_flow
 - 增加 finetune resume / checkpoint selection lab
 - 首发后刷新公开路线图
 
-这些方向会随着 assessment pack 和 release brief 的状态一起变化。
+这些方向会随着 assessment pack 和 release brief 的状态一起变化。工程判断：v0.2 issue 是刻意写进生成器的，因为它们不是“内容薄弱点”，而是项目公开后必须有人能接住的工程反馈入口。
 
 ## 和 GitHub issue templates 的关系
 

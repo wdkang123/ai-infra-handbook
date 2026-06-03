@@ -33,6 +33,8 @@ docs inventory -> course catalog -> evidence packet -> release brief -> assessme
 它不会自动调用 GitHub API，也不会替你创建 release 或 issue。
 它只生成可以人工确认的 JSON / Markdown 运营材料，适合公开仓库上线前做最后复核。
 
+现在它也服务 v0.2 公开增长：如果 roadmap pack 里有 `v0.2-*` milestone 的 issue，`launch-pack` 会优先把这些小任务选进 `starter_issues`，并在单条 issue Markdown 中保留 milestone。这样公开仓库的第一批 issue 不会停留在“继续补内容”，而是能自然流向真实 backend、observability、eval gate 和社区反馈。
+
 ## 生成命令
 
 完整发布前建议按这条链路跑：
@@ -132,6 +134,8 @@ Markdown 产物适合直接人工阅读和复核。
 单条 issue markdown 适合直接复制到 GitHub 新 issue，减少手工整理时漏掉验收命令或证据标准。
 如果你要创建 GitHub release，可以先打开 `.tmp/launch/launch_pack.md`，再把 `Release Notes Draft` 按实际验证结果删改后复制到 GitHub。
 
+`summary.v02_starter_issue_count` 用来检查首批 issue 里有多少条来自 v0.2 公开增长路线。这个数字不是越大越好，但如果已经进入 v0.2 阶段，却长期为 0，说明 roadmap pack 和真实维护方向已经脱节。
+
 ## Release notes 怎么改
 
 生成的 release notes 是草稿，不应该原封不动粘贴。
@@ -175,6 +179,10 @@ Markdown 产物适合直接人工阅读和复核。
 | `lab` | `documentation`, `enhancement` |
 | `evidence` | `documentation` |
 | `feedback` | `documentation`, `question` |
+| `real-backend` | `enhancement` |
+| `observability` | `documentation`, `enhancement` |
+| `eval` | `documentation`, `enhancement` |
+| `community` | `documentation`, `enhancement` |
 | 未识别自定义标签 | `enhancement` |
 
 这样首批 issue 可以直接创建，不会因为引用未创建标签而增加维护噪音。

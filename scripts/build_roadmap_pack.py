@@ -37,8 +37,10 @@ def build_roadmap_pack(
             raise RoadmapPackError("; ".join(errors))
 
     module_issues = [build_module_issue(module) for module in assessment_pack.get("module_assessments", [])]
+    v02_issues = build_v02_issues(release_brief)
     launch_issues = build_launch_issues(release_brief, assessment_pack)
-    issue_seeds = [*module_issues, *launch_issues]
+    issue_seeds = [*module_issues, *v02_issues, *launch_issues]
+    milestone_counts = count_by_milestone(v02_issues)
 
     return {
         "report_type": "ai_infra_roadmap_pack",
@@ -51,6 +53,11 @@ def build_roadmap_pack(
             "roadmap_readiness": "ready" if not validation_errors(validation) else "review",
             "issue_seed_count": len(issue_seeds),
             "module_issue_count": len(module_issues),
+            "v02_issue_count": len(v02_issues),
+            "real_backend_issue_count": milestone_counts.get("v0.2-real-backend", 0),
+            "observability_issue_count": milestone_counts.get("v0.2-observability", 0),
+            "eval_gate_issue_count": milestone_counts.get("v0.2-eval-gate", 0),
+            "community_feedback_issue_count": milestone_counts.get("v0.2-community-feedback", 0),
             "launch_issue_count": len(launch_issues),
             "docs_pages": get_nested(assessment_pack, ["summary", "docs_pages"], 0),
             "release_brief_ready": validation["release_brief_ready"],
@@ -61,6 +68,7 @@ def build_roadmap_pack(
             "每条 issue 都要说明学习价值，不只描述要改什么。",
             "首批 issue 应该小而清楚，方便 first-time contributor 参与。",
             "涉及学习路径的 issue 必须包含验收命令和文档同步点。",
+            "v0.2 优先把真实后端、观测、eval gate 和社区反馈变成可验证小任务。",
             "不要把学习型项目包装成生产承诺，路线图只表达下一步探索方向。",
         ],
         "issue_seeds": issue_seeds,
@@ -174,6 +182,284 @@ def build_module_issue(module: dict[str, Any]) -> dict[str, Any]:
             "PYTHON=.venv/bin/python make assessment-pack",
         ],
     }
+
+
+def build_v02_issues(release_brief: dict[str, Any]) -> list[dict[str, Any]]:
+    release_review_gate = get_nested(release_brief, ["summary", "release_review_gate"], "unknown")
+    evidence_completeness = get_nested(release_brief, ["summary", "evidence_completeness"], "unknown")
+    public_release_gate = get_nested(release_brief, ["summary", "public_release_gate"], "unknown")
+    return [
+        {
+            "id": "v02-real-backend-openai-env-docs",
+            "title": "[Real Backend] Document v0.2 OpenAI-compatible env aliases",
+            "milestone": "v0.2-real-backend",
+            "labels": ["documentation", "good first issue", "real-backend"],
+            "priority": "P0",
+            "source_module": "production-migration",
+            "learning_value": "让新贡献者明确 `INFERENCE_BACKEND`、`OPENAI_COMPATIBLE_MODEL` 和 legacy aliases 的优先级。",
+            "scope": [
+                "复核 README、adapter design、lab 和 `.env.example` 的变量命名是否一致。",
+                "补一段“默认 mock，真实 backend 可选”的说明。",
+                "说明错误配置应该先看 health/config，再看 events/metrics。",
+            ],
+            "suggested_files": [
+                "README.md",
+                ".env.example",
+                "projects/inference-service/.env.example",
+                "docs/12-production-migration/09-openai-compatible-backend-adapter.md",
+                "docs/07-hands-on-labs/07-openai-compatible-backend-lab.md",
+            ],
+            "acceptance_criteria": [
+                "推荐变量和 legacy aliases 的优先级在至少 3 个入口一致。",
+                "文档明确 quickstart 默认不需要真实 key。",
+                "没有把真实 backend 描述成生产平台能力。",
+            ],
+            "verification_commands": [
+                "PYTHON=.venv/bin/python make docs-quality",
+                "PYTHON=.venv/bin/python make openai-compatible-smoke",
+            ],
+        },
+        {
+            "id": "v02-real-backend-auth-timeout-semantics",
+            "title": "[Real Backend] Harden upstream auth and timeout evidence",
+            "milestone": "v0.2-real-backend",
+            "labels": ["enhancement", "real-backend"],
+            "priority": "P1",
+            "source_module": "production-migration",
+            "learning_value": "把 401/403、timeout 和不回显密钥的规则变成可以测试的 adapter 契约。",
+            "scope": [
+                "补或复核 upstream auth failure、timeout、invalid timeout env 的测试。",
+                "确认错误 code 可被 evidence packet 或 failure case 引用。",
+                "保持 mock quickstart 不受真实 backend 配置影响。",
+            ],
+            "suggested_files": [
+                "projects/inference-service/src/inference_service/config.py",
+                "projects/inference-service/src/inference_service/engines.py",
+                "projects/inference-service/tests/test_api.py",
+                "docs/11-case-studies/06-failure-case-playbook.md",
+            ],
+            "acceptance_criteria": [
+                "401/403 会映射成安全的 upstream auth failure。",
+                "timeout 会映射成稳定的 upstream timeout code。",
+                "测试证明错误响应不会包含 API key。",
+            ],
+            "verification_commands": [
+                "PYTHONPATH=projects/inference-service/src .venv/bin/python -m pytest projects/inference-service/tests/test_api.py -q",
+                "PYTHON=.venv/bin/python make openai-compatible-smoke",
+            ],
+        },
+        {
+            "id": "v02-real-backend-vllm-lab",
+            "title": "[Real Backend] Add optional vLLM endpoint lab",
+            "milestone": "v0.2-real-backend",
+            "labels": ["documentation", "lab", "real-backend"],
+            "priority": "P2",
+            "source_module": "production-migration",
+            "learning_value": "让进阶读者把 fake upstream 替换成 vLLM，同时保留同一套 evidence 口径。",
+            "scope": [
+                "新增或扩写 vLLM follow-up lab，不改变默认 quickstart。",
+                "写清硬件、模型下载、端口和启动耗时成本。",
+                "要求读者对照 fake upstream 和 vLLM 的 health、chat、stream、events、metrics。",
+            ],
+            "suggested_files": [
+                "docs/07-hands-on-labs/07-openai-compatible-backend-lab.md",
+                "docs/12-production-migration/05-vllm-adapter-design.md",
+                "docs/13-output-gallery/08-openai-compatible-smoke-evidence.md",
+            ],
+            "acceptance_criteria": [
+                "读者能先用 fake upstream 验证契约，再选择接 vLLM。",
+                "lab 明确不会进入 CI 或默认 quickstart。",
+                "输出证据仍能进入 evidence packet 的 optional section。",
+            ],
+            "verification_commands": [
+                "PYTHON=.venv/bin/python make docs-quality",
+                "PYTHON=.venv/bin/python make openai-compatible-smoke",
+            ],
+        },
+        {
+            "id": "v02-observability-otel-genai-map",
+            "title": "[Observability] Map request evidence to OTel GenAI spans",
+            "milestone": "v0.2-observability",
+            "labels": ["documentation", "observability"],
+            "priority": "P1",
+            "source_module": "observability",
+            "learning_value": "把 request id、model span、token usage、latency 和 error 的学习证据映射到 OTel GenAI 语义约定。",
+            "scope": [
+                "补一张 current evidence -> OTel GenAI span attribute 的映射表。",
+                "明确 GenAI semantic conventions 可能仍在 Development，文档需要记录版本。",
+                "说明学习项目现在只做设计映射，不直接引入 collector。",
+            ],
+            "suggested_files": [
+                "docs/12-production-migration/06-otel-genai-tracing-design.md",
+                "docs/04-evaluation-observability/00-overview.md",
+                "docs/13-output-gallery/01-serving-gateway-evidence.md",
+            ],
+            "acceptance_criteria": [
+                "映射表覆盖 request id、model、token、latency、error、tool call。",
+                "文档说明哪些字段当前项目已经有，哪些只是迁移目标。",
+                "不要求读者部署真实 collector。",
+            ],
+            "verification_commands": ["PYTHON=.venv/bin/python make docs-quality"],
+        },
+        {
+            "id": "v02-observability-prometheus-map",
+            "title": "[Observability] Align project metrics with vLLM metrics",
+            "milestone": "v0.2-observability",
+            "labels": ["documentation", "observability", "good first issue"],
+            "priority": "P1",
+            "source_module": "observability",
+            "learning_value": "让读者知道当前 mock/vLLM-style metrics 能观察什么，迁移到 vLLM 后该看什么。",
+            "scope": [
+                "补充项目 metrics、vLLM metrics 和学习观察点的对照。",
+                "说明 fallback、token、latency、error counters 的边界。",
+                "链接到 Quickstart、output gallery 和 production migration。",
+            ],
+            "suggested_files": [
+                "docs/12-production-migration/07-prometheus-metrics-map.md",
+                "docs/13-output-gallery/01-serving-gateway-evidence.md",
+                "docs/quickstart/15-minute-demo.md",
+            ],
+            "acceptance_criteria": [
+                "至少列出 8 个当前或目标 metrics。",
+                "每个 metrics 都有“读者应该观察什么”。",
+                "文档不把 mock metrics 当作真实容量指标。",
+            ],
+            "verification_commands": ["PYTHON=.venv/bin/python make docs-quality"],
+        },
+        {
+            "id": "v02-eval-release-review-regression",
+            "title": "[Eval Gate] Add release_review regression examples",
+            "milestone": "v0.2-eval-gate",
+            "labels": ["documentation", "eval", "good first issue"],
+            "priority": "P0",
+            "source_module": "eval-release",
+            "learning_value": f"把当前 release_review `{release_review_gate}` 和 evidence completeness `{evidence_completeness}` 解释成可复现的 pass/warn/block/incomplete 案例。",
+            "scope": [
+                "补一个 eval regression 导致 release_review block 的示例。",
+                "补一个证据缺失导致 release_review incomplete 的示例。",
+                "说明 warn 代表人工 review，不代表失败。",
+            ],
+            "suggested_files": [
+                "docs/13-output-gallery/07-generated-evidence-packet.md",
+                "docs/09-reference/09-release-brief.md",
+                "docs/11-case-studies/06-failure-case-playbook.md",
+                "scripts/tests/test_build_evidence_packet.py",
+            ],
+            "acceptance_criteria": [
+                "至少 2 个 release_review 场景有命令、输出片段和解释。",
+                "block 与 incomplete 的区别写清楚。",
+                "测试覆盖 eval regression 或 missing evidence 的 gate 行为。",
+            ],
+            "verification_commands": [
+                "PYTHON=.venv/bin/python make scripts-test",
+                "PYTHON=.venv/bin/python make docs-quality",
+            ],
+        },
+        {
+            "id": "v02-eval-gate-release-brief-copy",
+            "title": "[Eval Gate] Improve release brief warning copy",
+            "milestone": "v0.2-eval-gate",
+            "labels": ["documentation", "eval"],
+            "priority": "P1",
+            "source_module": "eval-release",
+            "learning_value": f"让 public release gate `{public_release_gate}` 的 warning 能被维护者直接写进 PR 或 release notes。",
+            "scope": [
+                "优化 release brief Markdown 中 evidence review、eval、public gate 的解释。",
+                "把 known risks 和 next actions 改成更像维护者复盘，而不是模板字段。",
+                "补一条测试锁住 validation errors 不能被 eval approve 覆盖。",
+            ],
+            "suggested_files": [
+                "scripts/build_release_brief.py",
+                "scripts/tests/test_build_release_brief.py",
+                "docs/09-reference/09-release-brief.md",
+            ],
+            "acceptance_criteria": [
+                "release brief 的 warning 原因能直接复制进 PR。",
+                "validation errors 始终会阻断 public pass。",
+                "Markdown 不出现空 reasons 或重复噪音。",
+            ],
+            "verification_commands": ["PYTHON=.venv/bin/python make scripts-test"],
+        },
+        {
+            "id": "v02-eval-sample-evidence-gallery",
+            "title": "[Eval Gate] Add sample-level evidence gallery snippets",
+            "milestone": "v0.2-eval-gate",
+            "labels": ["documentation", "eval", "good first issue"],
+            "priority": "P1",
+            "source_module": "eval-release",
+            "learning_value": "让读者看到 eval report 不只是总分，还包括 sample output、score bucket 和 release reason。",
+            "scope": [
+                "补充 eval sample output、comparison summary 和 release reason 的脱敏片段。",
+                "解释 sample-level evidence 怎么进入 release recommendation。",
+                "链接到 eval release gate lab。",
+            ],
+            "suggested_files": [
+                "docs/13-output-gallery/02-eval-report-evidence.md",
+                "docs/07-hands-on-labs/03-eval-release-gate-lab.md",
+                "docs/04-evaluation-observability/05-llm-evaluation.md",
+            ],
+            "acceptance_criteria": [
+                "至少 2 个 sample-level 字段有解释。",
+                "说明 sample evidence 不能替代完整 benchmark。",
+                "新增内容通过 docs-quality。",
+            ],
+            "verification_commands": ["PYTHON=.venv/bin/python make docs-quality"],
+        },
+        {
+            "id": "v02-community-starter-issue-refresh",
+            "title": "[Community] Refresh starter issue seeds for v0.2",
+            "milestone": "v0.2-community-feedback",
+            "labels": ["documentation", "community", "good first issue"],
+            "priority": "P0",
+            "source_module": "publication",
+            "learning_value": "把 v0.2 真实后端、观测、eval gate、社区反馈拆成 8 条 first-time contributor 能认领的任务。",
+            "scope": [
+                "从 roadmap pack 选择 8 条 starter issues。",
+                "确认每条 issue 都有背景、文件、验收标准、验证命令、label 和难度。",
+                "让 launch pack 生成的 `.tmp/launch/github-issues/*.md` 与文档路线一致。",
+            ],
+            "suggested_files": [
+                "scripts/build_roadmap_pack.py",
+                "scripts/build_launch_pack.py",
+                "docs/08-publication/18-v0-2-roadmap.md",
+                "docs/08-publication/13-generated-launch-pack.md",
+            ],
+            "acceptance_criteria": [
+                "launch pack 生成 8 条 v0.2 相关 issue 草稿。",
+                "首批 issue 不需要真实密钥或 GPU。",
+                "issue seed 和文档 roadmap 不互相矛盾。",
+            ],
+            "verification_commands": [
+                "PYTHON=.venv/bin/python make roadmap-pack",
+                "PYTHON=.venv/bin/python make launch-pack",
+            ],
+        },
+        {
+            "id": "v02-community-feedback-loop",
+            "title": "[Community] Add first feedback loop checklist",
+            "milestone": "v0.2-community-feedback",
+            "labels": ["documentation", "community"],
+            "priority": "P1",
+            "source_module": "publication",
+            "learning_value": "把读者第一次跑不通、看不懂、想贡献的反馈变成维护节奏，而不是散落在聊天里。",
+            "scope": [
+                "补一份首批反馈 triage 清单。",
+                "定义 FAQ、failure case、lab、issue seed 四种反馈去向。",
+                "说明哪些反馈暂不处理，避免项目越长越散。",
+            ],
+            "suggested_files": [
+                "docs/community/00-overview.md",
+                "docs/community/03-triage-and-maintainer-rhythm.md",
+                "docs/08-publication/08-maintainer-rhythm.md",
+            ],
+            "acceptance_criteria": [
+                "读者反馈能被分到 FAQ、failure case、lab 或 roadmap issue。",
+                "维护者知道何时关闭、合并或拆分 issue。",
+                "文档保留学习项目边界。",
+            ],
+            "verification_commands": ["PYTHON=.venv/bin/python make docs-quality"],
+        },
+    ]
 
 
 def build_launch_issues(release_brief: dict[str, Any], assessment_pack: dict[str, Any]) -> list[dict[str, Any]]:
@@ -339,10 +625,24 @@ def build_recommended_labels() -> list[dict[str, str]]:
         {"name": "documentation", "purpose": "文档、学习路径或表达改进。"},
         {"name": "lab", "purpose": "hands-on lab、练习或验收任务。"},
         {"name": "evidence", "purpose": "输出证据、manifest、报告或截图。"},
+        {"name": "real-backend", "purpose": "OpenAI-compatible、vLLM、SGLang 等真实后端迁移。"},
+        {"name": "observability", "purpose": "metrics、tracing、events 和 evidence 对照。"},
+        {"name": "eval", "purpose": "评测、release gate、sample evidence 和 regression 案例。"},
+        {"name": "community", "purpose": "贡献入口、反馈闭环和维护者节奏。"},
         {"name": "feedback", "purpose": "共学、公开演示或读者反馈。"},
         {"name": "enhancement", "purpose": "学习体验或项目能力增强。"},
         {"name": "question", "purpose": "需要讨论的学习或设计问题。"},
     ]
+
+
+def count_by_milestone(issues: list[dict[str, Any]]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for issue in issues:
+        milestone = issue.get("milestone")
+        if not milestone:
+            continue
+        counts[milestone] = counts.get(milestone, 0) + 1
+    return counts
 
 
 def extract_routes(module: dict[str, Any]) -> list[str]:
@@ -416,6 +716,7 @@ def render_markdown(packet: dict[str, Any]) -> str:
         f"- Roadmap readiness: `{summary['roadmap_readiness']}`",
         f"- Issue seeds: `{summary['issue_seed_count']}`",
         f"- Module issues: `{summary['module_issue_count']}`",
+        f"- v0.2 issues: `{summary['v02_issue_count']}`",
         f"- Launch issues: `{summary['launch_issue_count']}`",
         f"- Docs pages: `{summary['docs_pages']}`",
         "",
@@ -439,6 +740,7 @@ def render_markdown(packet: dict[str, Any]) -> str:
                 f"- ID: `{issue['id']}`",
                 f"- Priority: `{issue['priority']}`",
                 f"- Source module: `{issue['source_module']}`",
+                f"- Milestone: `{issue.get('milestone', 'unassigned')}`",
                 f"- Labels: `{', '.join(issue['labels'])}`",
                 f"- Learning value: {issue['learning_value']}",
                 "",

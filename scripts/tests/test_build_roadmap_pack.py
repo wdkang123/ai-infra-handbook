@@ -57,9 +57,30 @@ def test_build_roadmap_pack_creates_issue_seeds(tmp_path: Path) -> None:
     assert packet["report_type"] == "ai_infra_roadmap_pack"
     assert packet["summary"]["roadmap_readiness"] == "ready"
     assert packet["validation"]["ready_for_public_roadmap"] is True
-    assert packet["summary"]["issue_seed_count"] == 7
+    assert packet["summary"]["issue_seed_count"] == 17
     assert packet["issue_seeds"][0]["id"] == "module-zero-to-one-depth"
     assert "AI Infra Roadmap Pack" in render_markdown(packet)
+
+
+def test_roadmap_pack_includes_v02_public_growth_milestones(tmp_path: Path) -> None:
+    release = tmp_path / "release.json"
+    assessment = tmp_path / "assessment.json"
+    write_json(release, minimal_release_brief())
+    write_json(assessment, minimal_assessment_pack())
+
+    packet = build_roadmap_pack(release, assessment, strict=True)
+    issues = {issue["id"]: issue for issue in packet["issue_seeds"]}
+
+    assert packet["summary"]["v02_issue_count"] == 10
+    assert packet["summary"]["real_backend_issue_count"] == 3
+    assert packet["summary"]["observability_issue_count"] == 2
+    assert packet["summary"]["eval_gate_issue_count"] == 3
+    assert packet["summary"]["community_feedback_issue_count"] == 2
+    assert issues["v02-real-backend-openai-env-docs"]["milestone"] == "v0.2-real-backend"
+    assert issues["v02-observability-prometheus-map"]["milestone"] == "v0.2-observability"
+    assert issues["v02-eval-release-review-regression"]["milestone"] == "v0.2-eval-gate"
+    assert issues["v02-community-starter-issue-refresh"]["milestone"] == "v0.2-community-feedback"
+    assert "release_review" in issues["v02-eval-release-review-regression"]["learning_value"]
 
 
 def test_roadmap_pack_tracks_vllm_followup_not_completed_openai_guide(tmp_path: Path) -> None:

@@ -29,13 +29,17 @@ DEFAULT_PUBLIC_LABELS = {
 
 CUSTOM_LABEL_MAP = {
     "case-study": ["documentation", "enhancement"],
+    "community": ["documentation", "enhancement"],
     "ci": ["enhancement"],
     "dependencies": ["enhancement"],
     "evidence": ["documentation"],
+    "eval": ["documentation", "enhancement"],
     "feedback": ["documentation", "question"],
     "lab": ["documentation", "enhancement"],
     "maintenance": ["documentation", "enhancement"],
+    "observability": ["documentation", "enhancement"],
     "python": ["enhancement"],
+    "real-backend": ["enhancement"],
     "release": ["documentation"],
 }
 
@@ -81,6 +85,7 @@ def build_launch_pack(
             "roadmap_readiness": get_nested(roadmap_pack, ["summary", "roadmap_readiness"], "review"),
             "issue_seed_count": validation["issue_seed_count"],
             "starter_issue_count": len(starter_issues),
+            "v02_starter_issue_count": count_v02_issues(starter_issues),
             "public_label_mode": "github-default-labels",
         },
         "validation": validation,
@@ -166,6 +171,7 @@ def build_release_notes(release_brief: dict[str, Any], roadmap_pack: dict[str, A
     docs_pages = get_nested(release_brief, ["summary", "docs_pages"], 0)
     course_tracks = get_nested(release_brief, ["summary", "course_tracks"], 0)
     issue_seed_count = len(roadmap_pack.get("issue_seeds") or [])
+    v02_issue_count = int(get_nested(roadmap_pack, ["summary", "v02_issue_count"], 0) or 0)
     openai_evidence_available = has_openai_compatible_evidence(release_brief)
     highlights = [
         f"VitePress 学习站覆盖 `{docs_pages}` 个文档页和 `{course_tracks}` 条课程主线。",
@@ -174,6 +180,10 @@ def build_release_notes(release_brief: dict[str, Any], roadmap_pack: dict[str, A
         "自动产物覆盖 learning inventory、course catalog、evidence packet、release brief、workshop packet、assessment pack、roadmap pack 和 launch pack。",
         f"路线图包提供 `{issue_seed_count}` 条 issue 种子，可继续整理为首批 GitHub 协作任务。",
     ]
+    if v02_issue_count:
+        highlights.append(
+            f"v0.2 公开增长任务池提供 `{v02_issue_count}` 条真实后端、观测、eval gate 和社区反馈 issue seeds。"
+        )
     verification = [
         "nvm use",
         "PYTHON=.venv/bin/python make public-check",
@@ -217,6 +227,7 @@ def build_starter_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str, An
                 "id": issue.get("id"),
                 "title": issue.get("title"),
                 "priority": issue.get("priority", "P2"),
+                "milestone": issue.get("milestone", "unassigned"),
                 "labels": normalize_labels(issue.get("labels") or []),
                 "difficulty": estimate_issue_difficulty(issue),
                 "source_module": issue.get("source_module", "cross-cutting"),
@@ -234,7 +245,10 @@ def select_first_time_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str
     def score(issue: dict[str, Any]) -> tuple[int, int]:
         labels = set(issue.get("labels") or [])
         priority = str(issue.get("priority", "P2"))
+        milestone = str(issue.get("milestone", ""))
         first_time_signal = 0
+        if milestone.startswith("v0.2-"):
+            first_time_signal -= 5
         if "good first issue" in labels:
             first_time_signal -= 4
         if "documentation" in labels:
@@ -247,6 +261,10 @@ def select_first_time_issues(issue_seeds: list[dict[str, Any]]) -> list[dict[str
         return (first_time_signal, priority_score)
 
     return sorted(issue_seeds, key=score)[:8]
+
+
+def count_v02_issues(issues: list[dict[str, Any]]) -> int:
+    return sum(1 for issue in issues if str(issue.get("milestone", "")).startswith("v0.2-"))
 
 
 def estimate_issue_difficulty(issue: dict[str, Any]) -> str:
@@ -343,6 +361,8 @@ def write_outputs(
 def write_github_issue_markdown(packet: dict[str, Any], issue_dir: str | Path) -> list[Path]:
     target_dir = Path(issue_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
+    for stale_issue in target_dir.glob("*.md"):
+        stale_issue.unlink()
     written: list[Path] = []
     for index, issue in enumerate(packet["starter_issues"], start=1):
         filename = f"{index:02d}-{slugify_issue_id(issue['id'] or issue['title'])}.md"
@@ -364,6 +384,7 @@ def render_issue_markdown(issue: dict[str, Any]) -> str:
         f"- Recommended labels: `{', '.join(issue['labels'])}`",
         f"- Difficulty: `{issue['difficulty']}`",
         f"- Source module: `{issue['source_module']}`",
+        f"- Milestone: `{issue['milestone']}`",
         "",
         "## Background",
         "",
@@ -396,6 +417,7 @@ def render_markdown(packet: dict[str, Any]) -> str:
         f"- Docs pages: `{summary['docs_pages']}`",
         f"- Issue seeds: `{summary['issue_seed_count']}`",
         f"- Starter issues: `{summary['starter_issue_count']}`",
+        f"- v0.2 starter issues: `{summary['v02_starter_issue_count']}`",
         f"- Public label mode: `{summary['public_label_mode']}`",
         "",
         "## Validation",
@@ -422,6 +444,7 @@ def render_markdown(packet: dict[str, Any]) -> str:
                 "",
                 f"- ID: `{issue['id']}`",
                 f"- Priority: `{issue['priority']}`",
+                f"- Milestone: `{issue['milestone']}`",
                 f"- Labels: `{', '.join(issue['labels'])}`",
                 f"- Difficulty: `{issue['difficulty']}`",
                 f"- Source module: `{issue['source_module']}`",
